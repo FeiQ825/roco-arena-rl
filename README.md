@@ -96,6 +96,11 @@ python -m roco_rl.evaluate \
   --team-file models/team_best.json \
   --opponent rule --episodes 20 --search --search-mode minimax
 
+# 8. 可选：启动 HTTP 推理服务，供外部适配器/客户端调用
+uv pip install -e ".[serve]"
+python -m roco_rl.serve --model models/roco_policy_best.npz --port 8766
+# GET /health, POST /predict {state, legal_actions} -> action_index/action
+
 # PPO 续训示例
 python -m roco_rl.train_ppo --resume checkpoints/ppo_v1.zip \
   --steps 100000 --opponent policy \
@@ -150,6 +155,7 @@ src/roco_rl/
   evaluate.py   对 Random / Rule / Policy 基线评估（支持固定队伍）
   team.py       排位队伍模拟选择
   search.py     1 步确定性 lookahead + SearchAgent（BattleAgent 兼容）
+  serve.py      可选 HTTP 推理服务（/health, /predict）
   train_ppo.py  可选 MaskablePPO 训练入口（支持续训/导出 .npz）
 docs/
   references.md 参考项目与论文笔记

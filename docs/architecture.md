@@ -139,3 +139,13 @@ RuleAgent 19/20、RandomAgent 20/20，10 局对历史 policy 10/10（小样本�
 - `ctx.tools["engine"]` 存在且为 player 侧时，执行可见状态 1 步 lookahead
 - 如果缺少 engine/battle 上下文或非 player 侧，自动回退到 `PolicyAgent`
 - 可直接作为 `run_battle` 的 `agent_player`
+
+
+## 9. HTTP 推理接口
+
+`python -m roco_rl.serve --model models/roco_policy_best.npz --port 8766`
+
+- `GET /health`：返回模型观测/动作维度和模式
+- `POST /predict`：请求体 `{state, legal_actions}`，只使用可见 state 和当前合法动作，
+  返回 `action_index` 与具体动作对象；默认屏蔽 `flee`
+- 不读取任何 engine 内部暗牌状态，便于后续由真实客户端/协议适配器填入可见 state

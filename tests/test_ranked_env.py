@@ -225,3 +225,34 @@ def test_search_action_minimax_returns_masked_action(db_path):
         assert 0 <= idx < ACTION_DIM and bool(mask[idx])
     finally:
         env.close()
+
+
+def test_serve_predict_returns_masked_action():
+    from roco_rl.serve import create_app
+    model = Path(__file__).resolve().parents[1] / "models" / "roco_policy_best.npz"
+    app = create_app(model)
+    route = next(r for r in app.routes if getattr(r, "path", None) == "/predict")
+    state = {
+        "turn": 1, "field": {}, "you": "player",
+        "sides": {
+            "player": {"available_hp": 4, "active_index": 0, "alive_count": 1,
+                       "team": [{"hp": 100, "max_hp": 100, "energy": 10,
+                                 "elements": ["普通"], "statuses": {}, "stages": {},
+                                 "moves": [{"slot": 0, "move_id": "7020360",
+                                            "element": "普通", "category": "physical",
+                                            "energy_cost": 1, "priority": 0,
+                                            "power_params": [60]}]}]},
+            "opponent": {"available_hp": 4, "active_index": 0, "alive_count": 1,
+                         "team": [{"hp": 100, "max_hp": 100, "energy": 10,
+                                   "elements": ["普通"], "statuses": {}, "stages": {},
+                                   "moves": [{"slot": 0, "move_id": "7020360",
+                                              "element": "普通", "category": "physical",
+                                              "energy_cost": 1, "priority": 0,
+                                              "power_params": [60]}]}]},
+        },
+    }
+    out = route.endpoint({"state": state, "legal_actions": [
+        {"kind": "move", "move_slot": 0}, {"kind": "gather"}, {"kind": "flee"},
+    ]})
+    assert out["action_index"] in (0, 18)
+    assert out["action"] is not None
