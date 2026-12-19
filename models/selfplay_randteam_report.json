@@ -1,0 +1,425 @@
+{
+  "mode": "ranked-5001",
+  "seed": 6161,
+  "rounds": [
+    {
+      "round": 1,
+      "start_checkpoint": "checkpoints/selfplay/ppo_round2.zip",
+      "checkpoint": "checkpoints/selfplay_randteam/ppo_round1.zip",
+      "snapshot": "checkpoints/selfplay_randteam/round1.npz",
+      "pfsp_win_rates": {
+        "roco_policy_best.npz": 0.375,
+        "roco_policy_selfplay.npz": 0.625,
+        "roco_policy_team_best.npz": 0.0
+      },
+      "pfsp_weights": {
+        "roco_policy_best.npz": 0.2621,
+        "roco_policy_selfplay.npz": 0.1134,
+        "roco_policy_team_best.npz": 0.6245
+      },
+      "pool_training_entries": [
+        "roco_policy_best.npz",
+        "roco_policy_best.npz",
+        "roco_policy_best.npz",
+        "roco_policy_selfplay.npz",
+        "roco_policy_selfplay.npz",
+        "roco_policy_team_best.npz",
+        "roco_policy_team_best.npz",
+        "roco_policy_team_best.npz",
+        "roco_policy_team_best.npz",
+        "roco_policy_team_best.npz",
+        "roco_policy_team_best.npz",
+        "roco_policy_team_best.npz"
+      ],
+      "evaluation": {
+        "rule": {
+          "wins": 8,
+          "games": 10,
+          "win_rate": 0.8
+        },
+        "random": {
+          "wins": 8,
+          "games": 10,
+          "win_rate": 0.8
+        },
+        "roco_policy_best.npz": {
+          "wins": 6,
+          "games": 10,
+          "win_rate": 0.6
+        },
+        "roco_policy_selfplay.npz": {
+          "wins": 8,
+          "games": 10,
+          "win_rate": 0.8
+        },
+        "roco_policy_team_best.npz": {
+          "wins": 6,
+          "games": 10,
+          "win_rate": 0.6
+        }
+      },
+      "elapsed_s": 48.8
+    },
+    {
+      "round": 2,
+      "start_checkpoint": "checkpoints/selfplay_randteam/ppo_round1.zip",
+      "checkpoint": "checkpoints/selfplay_randteam/ppo_round2.zip",
+      "snapshot": "checkpoints/selfplay_randteam/round2.npz",
+      "pfsp_win_rates": {
+        "roco_policy_best.npz": 0.625,
+        "roco_policy_selfplay.npz": 0.625,
+        "roco_policy_team_best.npz": 0.75,
+        "round1.npz": 0.5
+      },
+      "pfsp_weights": {
+        "roco_policy_best.npz": 0.2402,
+        "roco_policy_selfplay.npz": 0.2402,
+        "roco_policy_team_best.npz": 0.1417,
+        "round1.npz": 0.378
+      },
+      "pool_training_entries": [
+        "roco_policy_best.npz",
+        "roco_policy_best.npz",
+        "roco_policy_best.npz",
+        "roco_policy_selfplay.npz",
+        "roco_policy_selfplay.npz",
+        "roco_policy_selfplay.npz",
+        "roco_policy_team_best.npz",
+        "roco_policy_team_best.npz",
+        "round1.npz",
+        "round1.npz",
+        "round1.npz",
+        "round1.npz"
+      ],
+      "evaluation": {
+        "rule": {
+          "wins": 5,
+          "games": 10,
+          "win_rate": 0.5
+        },
+        "random": {
+          "wins": 10,
+          "games": 10,
+          "win_rate": 1.0
+        },
+        "roco_policy_best.npz": {
+          "wins": 7,
+          "games": 10,
+          "win_rate": 0.7
+        },
+        "roco_policy_selfplay.npz": {
+          "wins": 8,
+          "games": 10,
+          "win_rate": 0.8
+        },
+        "roco_policy_team_best.npz": {
+          "wins": 10,
+          "games": 10,
+          "win_rate": 1.0
+        },
+        "round1.npz": {
+          "wins": 3,
+          "games": 10,
+          "win_rate": 0.3
+        }
+      },
+      "elapsed_s": 48.9
+    },
+    {
+      "round": 3,
+      "start_checkpoint": "checkpoints/selfplay_randteam/ppo_round2.zip",
+      "checkpoint": "checkpoints/selfplay_randteam/ppo_round3.zip",
+      "snapshot": "checkpoints/selfplay_randteam/round3.npz",
+      "pfsp_win_rates": {
+        "roco_policy_best.npz": 0.625,
+        "roco_policy_selfplay.npz": 0.875,
+        "roco_policy_team_best.npz": 0.625,
+        "round1.npz": 0.5,
+        "round2.npz": 0.5
+      },
+      "pfsp_weights": {
+        "roco_policy_best.npz": 0.1821,
+        "roco_policy_selfplay.npz": 0.0627,
+        "roco_policy_team_best.npz": 0.1821,
+        "round1.npz": 0.2866,
+        "round2.npz": 0.2866
+      },
+      "pool_training_entries": [
+        "roco_policy_best.npz",
+        "roco_policy_best.npz",
+        "roco_policy_selfplay.npz",
+        "roco_policy_selfplay.npz",
+        "roco_policy_team_best.npz",
+        "roco_policy_team_best.npz",
+        "round1.npz",
+        "round1.npz",
+        "round1.npz",
+        "round2.npz",
+        "round2.npz",
+        "round2.npz"
+      ],
+      "evaluation": {
+        "rule": {
+          "wins": 9,
+          "games": 10,
+          "win_rate": 0.9
+        },
+        "random": {
+          "wins": 9,
+          "games": 10,
+          "win_rate": 0.9
+        },
+        "roco_policy_best.npz": {
+          "wins": 6,
+          "games": 10,
+          "win_rate": 0.6
+        },
+        "roco_policy_selfplay.npz": {
+          "wins": 5,
+          "games": 10,
+          "win_rate": 0.5
+        },
+        "roco_policy_team_best.npz": {
+          "wins": 8,
+          "games": 10,
+          "win_rate": 0.8
+        },
+        "round1.npz": {
+          "wins": 3,
+          "games": 10,
+          "win_rate": 0.3
+        },
+        "round2.npz": {
+          "wins": 6,
+          "games": 10,
+          "win_rate": 0.6
+        }
+      },
+      "elapsed_s": 49.2
+    }
+  ],
+  "league": {
+    "elo": {
+      "checkpoints/selfplay_randteam/round2.npz": 1523.85,
+      "checkpoints/selfplay_randteam/round3.npz": 1521.04,
+      "checkpoints/selfplay_randteam/round1.npz": 1513.64,
+      "models/roco_policy_selfplay.npz": 1511.0,
+      "models/roco_policy_team_best.npz": 1466.07,
+      "models/roco_policy_best.npz": 1464.41
+    },
+    "games": [
+      {
+        "player": "checkpoints/selfplay_randteam/round1.npz",
+        "opponent": "checkpoints/selfplay_randteam/round2.npz",
+        "wins": 3,
+        "games": 8,
+        "score": 0.375
+      },
+      {
+        "player": "checkpoints/selfplay_randteam/round2.npz",
+        "opponent": "checkpoints/selfplay_randteam/round1.npz",
+        "wins": 6,
+        "games": 8,
+        "score": 0.75
+      },
+      {
+        "player": "checkpoints/selfplay_randteam/round1.npz",
+        "opponent": "checkpoints/selfplay_randteam/round3.npz",
+        "wins": 4,
+        "games": 8,
+        "score": 0.5
+      },
+      {
+        "player": "checkpoints/selfplay_randteam/round3.npz",
+        "opponent": "checkpoints/selfplay_randteam/round1.npz",
+        "wins": 3,
+        "games": 8,
+        "score": 0.375
+      },
+      {
+        "player": "checkpoints/selfplay_randteam/round1.npz",
+        "opponent": "models/roco_policy_best.npz",
+        "wins": 5,
+        "games": 8,
+        "score": 0.625
+      },
+      {
+        "player": "models/roco_policy_best.npz",
+        "opponent": "checkpoints/selfplay_randteam/round1.npz",
+        "wins": 4,
+        "games": 8,
+        "score": 0.5
+      },
+      {
+        "player": "checkpoints/selfplay_randteam/round1.npz",
+        "opponent": "models/roco_policy_selfplay.npz",
+        "wins": 4,
+        "games": 8,
+        "score": 0.5
+      },
+      {
+        "player": "models/roco_policy_selfplay.npz",
+        "opponent": "checkpoints/selfplay_randteam/round1.npz",
+        "wins": 4,
+        "games": 8,
+        "score": 0.5
+      },
+      {
+        "player": "checkpoints/selfplay_randteam/round1.npz",
+        "opponent": "models/roco_policy_team_best.npz",
+        "wins": 5,
+        "games": 8,
+        "score": 0.625
+      },
+      {
+        "player": "models/roco_policy_team_best.npz",
+        "opponent": "checkpoints/selfplay_randteam/round1.npz",
+        "wins": 1,
+        "games": 8,
+        "score": 0.125
+      },
+      {
+        "player": "checkpoints/selfplay_randteam/round2.npz",
+        "opponent": "checkpoints/selfplay_randteam/round3.npz",
+        "wins": 5,
+        "games": 8,
+        "score": 0.625
+      },
+      {
+        "player": "checkpoints/selfplay_randteam/round3.npz",
+        "opponent": "checkpoints/selfplay_randteam/round2.npz",
+        "wins": 3,
+        "games": 8,
+        "score": 0.375
+      },
+      {
+        "player": "checkpoints/selfplay_randteam/round2.npz",
+        "opponent": "models/roco_policy_best.npz",
+        "wins": 6,
+        "games": 8,
+        "score": 0.75
+      },
+      {
+        "player": "models/roco_policy_best.npz",
+        "opponent": "checkpoints/selfplay_randteam/round2.npz",
+        "wins": 3,
+        "games": 8,
+        "score": 0.375
+      },
+      {
+        "player": "checkpoints/selfplay_randteam/round2.npz",
+        "opponent": "models/roco_policy_selfplay.npz",
+        "wins": 6,
+        "games": 8,
+        "score": 0.75
+      },
+      {
+        "player": "models/roco_policy_selfplay.npz",
+        "opponent": "checkpoints/selfplay_randteam/round2.npz",
+        "wins": 3,
+        "games": 8,
+        "score": 0.375
+      },
+      {
+        "player": "checkpoints/selfplay_randteam/round2.npz",
+        "opponent": "models/roco_policy_team_best.npz",
+        "wins": 3,
+        "games": 8,
+        "score": 0.375
+      },
+      {
+        "player": "models/roco_policy_team_best.npz",
+        "opponent": "checkpoints/selfplay_randteam/round2.npz",
+        "wins": 5,
+        "games": 8,
+        "score": 0.625
+      },
+      {
+        "player": "checkpoints/selfplay_randteam/round3.npz",
+        "opponent": "models/roco_policy_best.npz",
+        "wins": 5,
+        "games": 8,
+        "score": 0.625
+      },
+      {
+        "player": "models/roco_policy_best.npz",
+        "opponent": "checkpoints/selfplay_randteam/round3.npz",
+        "wins": 2,
+        "games": 8,
+        "score": 0.25
+      },
+      {
+        "player": "checkpoints/selfplay_randteam/round3.npz",
+        "opponent": "models/roco_policy_selfplay.npz",
+        "wins": 6,
+        "games": 8,
+        "score": 0.75
+      },
+      {
+        "player": "models/roco_policy_selfplay.npz",
+        "opponent": "checkpoints/selfplay_randteam/round3.npz",
+        "wins": 4,
+        "games": 8,
+        "score": 0.5
+      },
+      {
+        "player": "checkpoints/selfplay_randteam/round3.npz",
+        "opponent": "models/roco_policy_team_best.npz",
+        "wins": 6,
+        "games": 8,
+        "score": 0.75
+      },
+      {
+        "player": "models/roco_policy_team_best.npz",
+        "opponent": "checkpoints/selfplay_randteam/round3.npz",
+        "wins": 2,
+        "games": 8,
+        "score": 0.25
+      },
+      {
+        "player": "models/roco_policy_best.npz",
+        "opponent": "models/roco_policy_selfplay.npz",
+        "wins": 5,
+        "games": 8,
+        "score": 0.625
+      },
+      {
+        "player": "models/roco_policy_selfplay.npz",
+        "opponent": "models/roco_policy_best.npz",
+        "wins": 6,
+        "games": 8,
+        "score": 0.75
+      },
+      {
+        "player": "models/roco_policy_best.npz",
+        "opponent": "models/roco_policy_team_best.npz",
+        "wins": 4,
+        "games": 8,
+        "score": 0.5
+      },
+      {
+        "player": "models/roco_policy_team_best.npz",
+        "opponent": "models/roco_policy_best.npz",
+        "wins": 6,
+        "games": 8,
+        "score": 0.75
+      },
+      {
+        "player": "models/roco_policy_selfplay.npz",
+        "opponent": "models/roco_policy_team_best.npz",
+        "wins": 7,
+        "games": 8,
+        "score": 0.875
+      },
+      {
+        "player": "models/roco_policy_team_best.npz",
+        "opponent": "models/roco_policy_selfplay.npz",
+        "wins": 1,
+        "games": 8,
+        "score": 0.125
+      }
+    ]
+  },
+  "champion": "checkpoints/selfplay_randteam/round2.npz",
+  "elapsed_s": 154.6
+}

@@ -1,0 +1,44 @@
+{
+  "model": "models/roco_policy_randteam_best.npz",
+  "mode": "ranked-5001",
+  "source": "PFSP self-play round2 snapshot, random-team pool training (train_selfplay.py, seed=6161)",
+  "obs_dim": 182,
+  "action_dim": 28,
+  "hidden": [
+    128,
+    64
+  ],
+  "activation": "tanh",
+  "training": {
+    "rounds": 3,
+    "steps_per_round": 30000,
+    "init_checkpoint": "checkpoints/selfplay/ppo_round2.zip",
+    "team_file": null,
+    "team_pool_size": 32,
+    "pool": [
+      "models/roco_policy_best.npz",
+      "models/roco_policy_selfplay.npz",
+      "models/roco_policy_team_best.npz"
+    ],
+    "report": "models/selfplay_randteam_report.json"
+  },
+  "evaluation": {
+    "fixed_team_best": {
+      "vs_rule": "95/100 seed=2026",
+      "vs_random": "100/100 seed=2026"
+    },
+    "random_team_pool_vs_rule": {
+      "seed_2026": "73/100",
+      "seed_777": "75/100"
+    },
+    "random_team_league_elo": {
+      "checkpoints/selfplay_randteam/round2.npz": 1523.85,
+      "checkpoints/selfplay_randteam/round3.npz": 1521.04,
+      "checkpoints/selfplay_randteam/round1.npz": 1513.64,
+      "models/roco_policy_selfplay.npz": 1511.0,
+      "models/roco_policy_team_best.npz": 1466.07,
+      "models/roco_policy_best.npz": 1464.41
+    }
+  },
+  "note": "simulator-only; not a real-ladder/human result"
+}
