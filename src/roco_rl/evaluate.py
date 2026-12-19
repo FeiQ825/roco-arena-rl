@@ -16,7 +16,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Evaluate ranked-PVP policy")
     ap.add_argument("--model", required=True)
     ap.add_argument("--episodes", type=int, default=30)
-    ap.add_argument("--opponent", choices=["random", "rule", "policy"], default="random")
+    ap.add_argument("--opponent", choices=["random", "rule", "policy", "mixture"], default="random")
     ap.add_argument("--opponent-policy", default=None)
     ap.add_argument("--team-file", default=None)
     ap.add_argument("--seed", type=int, default=2026)

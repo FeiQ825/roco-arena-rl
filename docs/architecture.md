@@ -104,7 +104,8 @@ obs vector (182 维) + action_mask (28 维)
   对固定对手池模拟，输出 `models/team_v1.json`（最佳队伍与排名）。
 - `python -m roco_rl.train_ppo`：可选 `MaskablePPO` 训练（需要 `.[train]` 依赖），
   训练完成后自动把 SB3 策略网络导出为 `NumpyMLPPolicy` `.npz`，脱离 torch/SB3 推理。
-- 对手可切换为 `random`、`rule` 或一个已导出的 `.npz` 策略（`--opponent policy`）。
+- 对手可切换为 `random`、`rule`、已导出的 `.npz` 策略（`--opponent policy`），或
+  `mixture`（在 random/rule/策略池间按 episode seed 混合）。
 - 环境始终屏蔽主动逃跑（可用 `allow_flee=True` 恢复），避免策略学到无意义投降。
 
 

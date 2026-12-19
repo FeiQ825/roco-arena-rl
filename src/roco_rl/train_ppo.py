@@ -18,7 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default="checkpoints/roco_ppo_v1.zip")
     ap.add_argument("--team-pool-size", type=int, default=32)
     ap.add_argument("--db-path", default=None)
-    ap.add_argument("--opponent", choices=["random", "rule", "policy"], default="rule")
+    ap.add_argument("--opponent", choices=["random", "rule", "policy", "mixture"], default="rule")
     ap.add_argument("--opponent-policy", default=None)
     ap.add_argument("--team-file", default=None)
     ap.add_argument("--lr", type=float, default=3e-4)

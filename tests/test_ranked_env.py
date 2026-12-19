@@ -150,3 +150,20 @@ def test_search_action_returns_masked_action(db_path):
         assert idx != 19
     finally:
         env.close()
+
+
+def test_mixture_opponent_supports_policy_pool(db_path):
+    from roco_rl.policy import PolicyAgent
+    from roco_arena.agents.random_agent import RandomAgent
+    from roco_arena.agents.rule_agent import RuleAgent
+    model = Path(__file__).resolve().parents[1] / "models" / "roco_policy_best.npz"
+    env = RocoArenaEnv(
+        opponent="mixture", opponent_policy=str(model),
+        seed=23, team_pool_size=2, db_path=db_path,
+        reward_mode="sparse", max_decisions=4,
+    )
+    try:
+        env.reset(seed=23)
+        assert isinstance(env._opponent, (RandomAgent, RuleAgent, PolicyAgent))
+    finally:
+        env.close()

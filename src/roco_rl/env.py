@@ -66,8 +66,16 @@ class RocoArenaEnv(gym.Env):
         self.max_decisions = int(max_decisions)
         self.pvp_config_id = pvp_config_id
         self.allow_flee = bool(allow_flee)
-        self.opponent_policy_path = (Path(opponent_policy).expanduser().resolve()
-                                     if opponent_policy else None)
+        self.opponent_policy_paths: list[Path] = []
+        if opponent_policy:
+            vals = (opponent_policy if isinstance(opponent_policy, (list, tuple))
+                    else str(opponent_policy).split(","))
+            for val in vals:
+                val = str(val).strip()
+                if val:
+                    self.opponent_policy_paths.append(Path(val).expanduser().resolve())
+        self.opponent_policy_path = (self.opponent_policy_paths[0]
+                                     if self.opponent_policy_paths else None)
         self.fixed_team_a = fixed_team_a if isinstance(fixed_team_a, dict) else None
         self.render_mode = render_mode
 
@@ -151,16 +159,28 @@ class RocoArenaEnv(gym.Env):
         return hp / mx if mx > 0 else 0.0
 
     def _make_opponent(self, seed: int):
-        if self.opponent_policy_path is not None or self.opponent_name in ("policy", "model"):
-            if self.opponent_policy_path is None:
+        import random as _random
+        name = self.opponent_name
+        path = self.opponent_policy_path
+        if name == "mixture":
+            choices = ["random", "rule"]
+            if self.opponent_policy_paths:
+                choices.append("policy")
+            name = _random.Random(seed).choice(choices)
+            if name == "policy":
+                path = _random.Random(seed + 17).choice(self.opponent_policy_paths)
+        if name in ("policy", "model") or path is not None and name not in ("random", "rule"):
+            if path is None and self.opponent_policy_paths:
+                path = _random.Random(seed + 17).choice(self.opponent_policy_paths)
+            if path is None:
                 raise RuntimeError("opponent_policy path is required for policy opponent")
             from .policy import PolicyAgent
             return PolicyAgent(
-                self.opponent_policy_path, side_id="opponent",
+                path, side_id="opponent",
                 deterministic=True, seed=seed, data=self.data,
                 allow_flee=self.allow_flee,
             )
-        if self.opponent_name == "random":
+        if name == "random":
             from roco_arena.agents.random_agent import RandomAgent
             return RandomAgent("opponent", seed=seed)
         from roco_arena.agents.rule_agent import RuleAgent
