@@ -79,6 +79,9 @@ ensemble `best+selfplay` 对 `selfplay`、`team_best`、`best` 全胜（20/20）
 `models/search_vs_search_report.json`）：ensemble `best+selfplay` 对
 `selfplay`/`randteam` 全胜（6/6 + 6/6、5/6 + 6/6）。
 
+搜索深度（`models/search_depth_eval_report.json`，6 局）：玩家 `expectimax` 对
+expectimax 对手 6/6；玩家 `expectimax2` 对同对手 2/6（慢约 35 倍）→ 部署只用 1 层 expectimax。
+
 随机队伍池对 RuleAgent（100 局）：`randteam` 73/75、`best` 77/63、
 ensemble `best+selfplay` 73/69（seed=2026 / 777）。
 
