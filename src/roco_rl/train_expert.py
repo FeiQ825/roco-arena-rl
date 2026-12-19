@@ -64,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=3030)
     ap.add_argument("--team-file", default="models/team_best.json")
     ap.add_argument("--teacher-model", default="models/roco_policy_best.npz")
+    ap.add_argument("--opponent-policy", default=None,
+                    help="optional comma-separated policy pool for env opponent mixture")
     ap.add_argument("--search-mode", choices=["greedy", "minimax"], default="greedy")
     ap.add_argument("--db-path", default=None)
     ap.add_argument("--team-pool-size", type=int, default=8)
@@ -78,7 +80,8 @@ def main(argv: list[str] | None = None) -> int:
         doc = json.loads(Path(args.team_file).read_text(encoding="utf-8"))
         fixed_team = (doc.get("best") or {}).get("team") or doc.get("team")
     env = RocoArenaEnv(
-        opponent="mixture", opponent_policy=args.teacher_model,
+        opponent="mixture",
+        opponent_policy=args.opponent_policy or args.teacher_model,
         seed=args.seed, team_pool_size=args.team_pool_size,
         db_path=args.db_path, reward_mode="sparse",
         fixed_team_a=fixed_team,

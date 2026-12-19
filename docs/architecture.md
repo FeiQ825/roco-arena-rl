@@ -171,3 +171,12 @@ RuleAgent 19/20、RandomAgent 20/20，10 局对历史 policy 10/10（小样本�
   - RandomAgent 99/100
   - RuleAgent 99/100
 - 报告绑定模型、队伍、episode 数、seed 与 search_mode，便于 GitHub 追溯
+
+
+## 12. 多模型循环赛（league.py）
+
+`python -m roco_rl.league` 用固定镜像队伍（双方都是 `team_best`）评估多个策略，
+每对模型交换先后手，按 Elo（K=32）输出 `models/league_report.json`。
+当前 20 局/方向结果：通用 `roco_policy_best.npz` 对队伍专精
+`roco_policy_team_best.npz` 在镜像队伍对抗中占优（说明专精模型对 RuleAgent
+的 99% 与对通用策略的强度不是同一维度的指标）。

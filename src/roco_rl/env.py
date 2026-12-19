@@ -48,6 +48,7 @@ class RocoArenaEnv(gym.Env):
         allow_flee: bool = False,
         opponent_policy: str | Path | None = None,
         fixed_team_a: dict[str, Any] | None = None,
+        fixed_team_b: dict[str, Any] | None = None,
         render_mode: str | None = None,
     ) -> None:
         super().__init__()
@@ -77,6 +78,7 @@ class RocoArenaEnv(gym.Env):
         self.opponent_policy_path = (self.opponent_policy_paths[0]
                                      if self.opponent_policy_paths else None)
         self.fixed_team_a = fixed_team_a if isinstance(fixed_team_a, dict) else None
+        self.fixed_team_b = fixed_team_b if isinstance(fixed_team_b, dict) else None
         self.render_mode = render_mode
 
         db = ensure_db(self.db_path)
@@ -223,6 +225,8 @@ class RocoArenaEnv(gym.Env):
         team_b = opts.get("team_b") if isinstance(opts.get("team_b"), dict) else None
         if team_a is None and self.fixed_team_a is not None:
             team_a = self.fixed_team_a
+        if team_b is None and self.fixed_team_b is not None:
+            team_b = self.fixed_team_b
         if team_a is None or team_b is None:
             self._ensure_pool()
             rng = random.Random(ep_seed)

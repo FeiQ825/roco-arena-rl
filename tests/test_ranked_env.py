@@ -124,10 +124,12 @@ def test_fixed_team_file_is_used_by_env(db_path):
     env = RocoArenaEnv(
         opponent="random", seed=3, team_pool_size=2,
         db_path=db_path, reward_mode="sparse", fixed_team_a=team,
+        fixed_team_b=team,
     )
     try:
         env.reset(seed=3)
         assert env.engine.state.sides["player"].team[0].name == team["members"][0].get("name")
+        assert env.engine.state.sides["opponent"].team[0].name == team["members"][0].get("name")
     finally:
         env.close()
 

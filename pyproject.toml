@@ -33,6 +33,7 @@ roco-rl-team-select = "roco_rl.team:main"
 roco-rl-serve = "roco_rl.serve:main"
 roco-rl-distill = "roco_rl.train_expert:main"
 roco-rl-benchmark = "roco_rl.benchmark:main"
+roco-rl-league = "roco_rl.league:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/roco_rl"]

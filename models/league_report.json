@@ -1,0 +1,26 @@
+{
+  "mode": "ranked-5001",
+  "team_file": "models/team_best.json",
+  "seed": 4040,
+  "episodes_per_direction": 20,
+  "elo": {
+    "models/roco_policy_best.npz": 1530.53,
+    "models/roco_policy_team_best.npz": 1469.47
+  },
+  "games": [
+    {
+      "player": "models/roco_policy_best.npz",
+      "opponent": "models/roco_policy_team_best.npz",
+      "wins": 20,
+      "games": 20,
+      "score": 1.0
+    },
+    {
+      "player": "models/roco_policy_team_best.npz",
+      "opponent": "models/roco_policy_best.npz",
+      "wins": 0,
+      "games": 20,
+      "score": 0.0
+    }
+  ]
+}

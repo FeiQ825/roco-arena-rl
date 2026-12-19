@@ -113,6 +113,12 @@ python -m roco_rl.benchmark \
   --opponents random,rule --episodes 100 \
   --out models/evaluation_report.json
 
+# 9. 多模型镜像队伍循环赛
+python -m roco_rl.league \
+  --models models/roco_policy_best.npz,models/roco_policy_team_best.npz \
+  --team-file models/team_best.json --episodes 20 \
+  --out models/league_report.json
+
 # 9. 可选：启动 HTTP 推理服务，供外部适配器/客户端调用
 uv pip install -e ".[serve]"
 python -m roco_rl.serve --model models/roco_policy_best.npz --port 8766
@@ -173,6 +179,7 @@ src/roco_rl/
   team.py       排位队伍模拟选择
   train_expert.py 搜索教师专家迭代蒸馏（较慢）
   benchmark.py  可复现评测报告（models/evaluation_report.json）
+  league.py     多模型镜像队伍循环赛 / Elo（models/league_report.json）
   search.py     1 步确定性 lookahead + SearchAgent（BattleAgent 兼容）
   serve.py      可选 HTTP 推理服务（/health, /predict）
   train_ppo.py  可选 MaskablePPO 训练入口（支持续训/导出 .npz）
