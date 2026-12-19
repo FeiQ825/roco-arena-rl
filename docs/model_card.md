@@ -7,8 +7,9 @@
 - 依赖环境：`roco-arena` 官方解包表 + 本地 BattleEngine
 - 输入：`BattleObservation` 可见状态编码为 182 维浮点向量
 - 输出：28 维固定动作空间（技能/换人/蓄能/玩家魔法）
-- 部署权重（联赛冠军）：`models/roco_policy_mixed_best.npz`（混合镜像/随机队 PFSP，Elo 1628.78）
-- 备选 ensemble：`models/roco_policy_best.npz,models/roco_policy_selfplay.npz`（Elo 1584.69）
+- 部署权重（联赛冠军）：`models/roco_policy_mixed_v2_best.npz`（第 2 代混合镜像/随机队 PFSP，Elo 1648.62）
+- 上一代混合：`models/roco_policy_mixed_best.npz`（Elo 1600.79）
+- 备选 ensemble：`models/roco_policy_best.npz,models/roco_policy_selfplay.npz`（Elo 1552.02）
 - 备选单模型：`models/roco_policy_team_best.npz`（固定队对 RuleAgent 最强）、
   `models/roco_policy_selfplay.npz`（PFSP 自对弈快照）
 - 配套队伍：`models/team_best.json`（对 RuleAgent 默认）；
@@ -35,7 +36,10 @@
    - `--mirror-teams --mirror-prob 0.5` 3 轮 × 30k steps（seed=7272）；镜像联赛 Elo 第一，
      对 best/selfplay/team_best/randteam/best+selfplay ensemble 全胜；固定队对 RuleAgent 94/96，
      随机队伍池对 RuleAgent 68–73（`models/selfplay_mixed_report.json`）
-7. 可选价值网络：`models/roco_value_v1.npz`
+7. 第 2 代混合 PFSP 冠军：`models/roco_policy_mixed_v2_best.npz`
+   - 从第 1 代继续 3 轮 × 30k steps（seed=8383，池含 mixed_v1）；镜像队联赛 Elo 1648.62 第一；
+     固定队对 Random 97/100、Rule 96–97/100；随机队伍池对 Rule 68–69/100
+8. 可选价值网络：`models/roco_value_v1.npz`
    - 可见状态 → P(win)；搜索叶评估用；`models/roco_value_v1.json` 记录指标
 
 ## 搜索增强

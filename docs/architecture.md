@@ -380,3 +380,23 @@ expectimax，60 局，745 条决策样本，val accuracy 0.851）产出学生策
 Brier 0.053）后，`greedy/expectimax` 用它在镜像队对 `selfplay` 仍 0/20。
 原因是「对手使用什么策略」不在可见状态里，价值叶只能在与训练分布一致的
 对局中校准；这解释了 §17 的失败，也说明学习价值叶暂不适合作为通用搜索替换。
+
+
+
+## 22. 第 2 代混合 PFSP（自对弈迭代）
+
+从第 1 代冠军（`checkpoints/selfplay_mixed/ppo_round2.zip`）继续：
+`--mirror-teams --mirror-prob 0.5 --team-pool-size 32`，池=best/selfplay/team_best/
+randteam/mixed_v1，seed=8383，3 轮 × 30k steps →
+`models/roco_policy_mixed_v2_best.npz`（round2 快照，`models/selfplay_mixed_v2_report.json`）。
+
+- 100 局固定 `team_best`：RandomAgent 97/100、RuleAgent 96/100（seed 777：97/100）；
+- 100 局随机队伍池 vs RuleAgent：69/100（seed 2026）、68/100（seed 777）；
+- 镜像队联赛 `models/league_report.json`（15 局/方向，seed=4040）：
+  mixed_v2 1648.62 > mixed_v1 1600.79 > best+selfplay ensemble 1552.02 > selfplay 1467.27 >
+  randteam 1454.30 > best 1401.95 > team_best 1375.04；
+- 独立 20 局/方向复测（seed=4040）：mixed_v2 对 mixed_v1、selfplay、best+selfplay ensemble
+  均为双向 20/20。
+
+注：本轮 round3 快照在 round 评测里对多个模型只有 0.0–0.2，训练内部联赛非传递性明显，
+冠军按独立联赛 Elo 选取（round2），不按“最后一个快照”盲取。

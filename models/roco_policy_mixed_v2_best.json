@@ -1,0 +1,40 @@
+{
+  "model": "models/roco_policy_mixed_v2_best.npz",
+  "mode": "ranked-5001",
+  "source": "PFSP self-play generation 2 round2 snapshot, mixed mirror/random team training (--mirror-teams --mirror-prob 0.5, seed=8383)",
+  "obs_dim": 182,
+  "action_dim": 28,
+  "hidden": [
+    128,
+    64
+  ],
+  "activation": "tanh",
+  "training": {
+    "rounds": 3,
+    "steps_per_round": 30000,
+    "init_checkpoint": "checkpoints/selfplay_mixed/ppo_round2.zip",
+    "mirror_teams": true,
+    "mirror_prob": 0.5,
+    "team_pool_size": 32,
+    "pool": [
+      "models/roco_policy_best.npz",
+      "models/roco_policy_selfplay.npz",
+      "models/roco_policy_team_best.npz",
+      "models/roco_policy_randteam_best.npz",
+      "models/roco_policy_mixed_best.npz"
+    ],
+    "report": "models/selfplay_mixed_v2_report.json"
+  },
+  "evaluation": {
+    "fixed_team_best": {
+      "vs_random": "97/100 seed=2026",
+      "vs_rule": "96/100 seed=2026; 97/100 seed=777"
+    },
+    "random_team_pool_vs_rule": {
+      "seed_2026": "69/100",
+      "seed_777": "68/100"
+    },
+    "mirror_league": "Elo 1648.62 #1 (models/league_report.json, 15 eps/direction, seed=4040); beats mixed_v1 / selfplay / best+selfplay ensemble 20/20 both directions (seed=4040)"
+  },
+  "note": "simulator-only; not a real-ladder/human result"
+}
