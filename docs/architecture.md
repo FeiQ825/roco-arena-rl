@@ -455,3 +455,21 @@ randteam/mixed_v1，seed=8383，3 轮 × 30k steps →
 - 代价：单局约 1.1–1.7 s（无搜索约 0.03 s）；单决策约 0.1 s 量级。
 - 结论：部署建议开 `expectimax`（用 `SearchAgent` 或 `evaluate --search`），
   追求极低延迟时再用无搜索 ensemble。
+
+
+
+## 25. 搜索深度对比（深度 2 负结果）
+
+设置：镜像 `team_best`；玩家 = 4 模型 ensemble + 搜索；对手 = 同一 ensemble，
+`RocoArenaEnv(opponent_search_mode="expectimax")`（通过 `_SearchEnvView(side="opponent")`
+让对手也走 expectimax）；6 局 seeds 88880..88885；`models/search_depth_eval_report.json`。
+
+| 玩家搜索 | 对 expectimax 对手 | 耗时 |
+|---|---:|---:|
+| `expectimax`（1 层） | 6/6 | 7.3 s |
+| `expectimax2`（2 层） | 2/6 | 256.5 s |
+
+- 相同 1 层 expectimax 对 1 层 expectimax 的镜像局 6/6 判给先手/玩家侧（确定性镜像先手效应）。
+- 深度 2 没有带来提升（2/6），且慢约 35 倍；原因是深层分支被收窄（k_player→4、k_opponent→2、
+  更深 2/2）+ 叶子仍是手写 HP/能量启发式。
+- 结论：部署继续用 1 层 `expectimax`；`*2` 模式仅保留作离线分析。

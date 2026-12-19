@@ -1,0 +1,19 @@
+{
+  "mode": "ranked-5001",
+  "protocol": "mirror team_best; player = 4-model ensemble + search; opponent = same ensemble via env.opponent_search_mode='expectimax'; 6 episodes seeds 88880..88885; reward sparse",
+  "results": [
+    {
+      "player_search": "expectimax",
+      "wins": 6,
+      "games": 6,
+      "elapsed_s": 7.3
+    },
+    {
+      "player_search": "expectimax2",
+      "wins": 2,
+      "games": 6,
+      "elapsed_s": 256.5
+    }
+  ],
+  "note": "depth-2 did not beat depth-1 in this setup; identical search on both sides gives 6/6 to the player side (deterministic mirror first-side effect)."
+}
