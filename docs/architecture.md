@@ -473,3 +473,18 @@ randteam/mixed_v1，seed=8383，3 轮 × 30k steps →
 - 深度 2 没有带来提升（2/6），且慢约 35 倍；原因是深层分支被收窄（k_player→4、k_opponent→2、
   更深 2/2）+ 叶子仍是手写 HP/能量启发式。
 - 结论：部署继续用 1 层 `expectimax`；`*2` 模式仅保留作离线分析。
+
+
+
+## 26. 第 3 代混合 PFSP 负结果（不晋级）
+
+从 `checkpoints/selfplay_mixed_v2/ppo_round2.zip` 继续一代（seed 9595，池含 v1/v2，
+`--mirror-prob 0.5`）得到 `mixed_v3`（存于 `checkpoints/experiments/`）：
+
+- 与 v2 双向 20/20 获胜；但对 mixed_v1 双向 0/20（非传递），独立小联赛 Elo
+  1505.56(v2) > 1497.32(v3) > 1497.11(v1)，无明确提升；
+- 部署口径（100 局，seed 2026）：v3 单模型 rule 0.92 / mixture 0.94 / policy ens 0.80；
+  5 模型 ensemble（v3+v2+rand+best+team）1.00 / 0.95 / 0.84；
+  均不优于现役 ens4（1.00 / 0.95 / 0.87）。
+- 结论：不晋级，维持 ens4 为部署推荐；PFSP 第 3 代边际收益已尽，
+  下一步需要真实对局数据或外部对手。状态汇总见 `docs/status.md`。

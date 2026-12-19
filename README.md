@@ -305,6 +305,7 @@ models/
 
 ## 文档
 
+- [status.md](docs/status.md)：项目状态、已验证/未验证项、需要用户提供的下一步输入
 - [references.md](docs/references.md)：参考项目、论文与许可边界
 - [architecture.md](docs/architecture.md)：环境、动作、训练、搜索与推理接口
 - [model_card.md](docs/model_card.md)：模型来源、评测与限制
