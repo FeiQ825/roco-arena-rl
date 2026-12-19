@@ -60,7 +60,7 @@ def test_ranked_env_rollout(db_path):
 
 
 def test_policy_agent_loads_model_and_returns_legal_action(db_path):
-    model_path = Path(__file__).resolve().parents[1] / "models" / "roco_policy_v1.npz"
+    model_path = Path(__file__).resolve().parents[1] / "models" / "roco_policy_best.npz"
     assert model_path.exists(), f"missing trained model: {model_path}"
     policy = NumpyMLPPolicy.load(model_path)
     assert policy.obs_dim == OBS_DIM
