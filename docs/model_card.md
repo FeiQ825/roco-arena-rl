@@ -25,6 +25,11 @@
    - 联赛 Elo 冠军 round2（seed=5050，10 局/方向）；见 `models/selfplay_report.json`
 4. 联赛冠军 ensemble：`models/roco_policy_best.npz,models/roco_policy_selfplay.npz`
    - 两模型 masked 概率平均；`models/league_report.json` Elo 1611（20 局/方向）
+5. 随机队伍泛化策略：`models/roco_policy_randteam_best.npz`
+   - 随机队伍池 PFSP 3 轮 × 30k steps（seed=6161）；固定 `team_best` 对 RuleAgent 95/100，
+     随机队伍池对 RuleAgent 73–75/100，随机队伍联赛 Elo 第一（`models/selfplay_randteam_report.json`）
+6. 可选价值网络：`models/roco_value_v1.npz`
+   - 可见状态 → P(win)；搜索叶评估用；`models/roco_value_v1.json` 记录指标
 
 ## 搜索增强
 
@@ -53,6 +58,13 @@ ensemble `best+selfplay` 对 `selfplay`、`team_best`、`best` 全胜（20/20）
 搜索增强（ensemble prior，30 局对 RuleAgent，seed=555）：
 无搜索 21/30 → `greedy` 30/30 → `expectimax` 30/30。
 
+搜索对搜索（双方 `@expectimax`，镜像队，6 局/方向，seed=4040，
+`models/search_vs_search_report.json`）：ensemble `best+selfplay` 对
+`selfplay`/`randteam` 全胜（6/6 + 6/6、5/6 + 6/6）。
+
+随机队伍池对 RuleAgent（100 局）：`randteam` 73/75、`best` 77/63、
+ensemble `best+selfplay` 73/69（seed=2026 / 777）。
+
 可复现脚本：
 
 ```bash
@@ -78,6 +90,8 @@ python -m roco_rl.league \
 - 未实现真实客户端画面/协议适配；`serve.py` 只提供可见状态到动作的推理接口。
 - `minimax` 一步模式在镜像队测试表现不稳定（0/12），默认推荐 `expectimax` 或 ensemble。
 - 深度 2 搜索（`expectimax2`/`minimax2`）单决策约 2 s、单局约 11 s，仅适合离线强算。
+- 价值网络 `roco_value_v1.npz` 只在训练所用玩家策略分布上校准；换先验模型时
+  预测会失准（off-policy，实测 0/20），默认不启用。
 - 不应把本模型当作绕过游戏规则或在线作弊的工具；真实对局需遵守游戏服务条款。
 
 ## 数据与许可

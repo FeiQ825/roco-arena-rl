@@ -372,3 +372,108 @@ def test_ensemble_opponent_and_spec_plus(db_path):
         assert len(env._opponent.policy.policies) == 2
     finally:
         env.close()
+
+
+def test_search_action_opponent_side_returns_legal_action(db_path):
+    from roco_rl.policy import NumpyMLPPolicy
+    from roco_rl.search import _SearchEnvView, search_action
+    from roco_arena.agents.bridge import observation_from_state
+    model = Path(__file__).resolve().parents[1] / "models" / "roco_policy_best.npz"
+    policy = NumpyMLPPolicy.load(model)
+    env = RocoArenaEnv(
+        opponent="rule", seed=59, team_pool_size=2,
+        db_path=db_path, reward_mode="sparse", max_decisions=3,
+    )
+    try:
+        env.reset(seed=59)
+        legal_o = env.engine.legal_actions("opponent")
+        mask, mapping = action_mask_and_map(legal_o)
+        if mask[19]:
+            mask[19] = False
+            mapping.pop(19, None)
+        obs_o = observation_from_state(env.engine.state, "opponent", legal_o)
+        view = _SearchEnvView(env.engine, env.data, obs_o, mask, mapping,
+                              side="opponent")
+        idx = search_action(view, policy, seed=59, mode="greedy", side="opponent")
+        assert idx in mapping
+    finally:
+        env.close()
+
+
+def test_env_opponent_search_mode_decides(db_path):
+    base = Path(__file__).resolve().parents[1] / "models"
+    env = RocoArenaEnv(
+        opponent="policy", opponent_policy=str(base / "roco_policy_best.npz"),
+        opponent_search_mode="greedy", seed=61, team_pool_size=2,
+        db_path=db_path, reward_mode="sparse", max_decisions=3,
+    )
+    try:
+        env.reset(seed=61)
+        assert env._opponent.search_mode == "greedy"
+        valid = np.flatnonzero(env.current_action_mask)
+        assert len(valid)
+        _, _, terminated, truncated, info = env.step(int(valid[0]))
+        assert "winner" in info
+    finally:
+        env.close()
+
+
+def test_policy_agent_search_mode_returns_legal_action(db_path):
+    from roco_rl.policy import PolicyAgent
+    from roco_arena.agents.base import AgentContext
+    base = Path(__file__).resolve().parents[1] / "models"
+    env = RocoArenaEnv(
+        opponent="random", seed=67, team_pool_size=2,
+        db_path=db_path, reward_mode="sparse", max_decisions=4,
+    )
+    try:
+        env.reset(seed=67)
+        raw = env.raw_observation()
+        agent = PolicyAgent(str(base / "roco_policy_best.npz"), seed=67,
+                            data=env.data, search_mode="greedy")
+        ctx = AgentContext(seed=67, tools={"engine": env.engine, "data": env.data})
+        dec = agent.decide(raw, ctx)
+        assert dec.action in raw.legal_actions
+    finally:
+        env.close()
+
+
+def test_value_net_save_load_and_prob(tmp_path):
+    from roco_rl.value import NumpyValueNet
+    rng = np.random.default_rng(0)
+    net = NumpyValueNet(
+        rng.normal(size=(182, 8)).astype("float32"), np.zeros(8, "float32"),
+        rng.normal(size=(8, 4)).astype("float32"), np.zeros(4, "float32"),
+        rng.normal(size=(4, 1)).astype("float32"), np.zeros(1, "float32"),
+    )
+    path = tmp_path / "v.npz"
+    net.save(path, {"test": True})
+    loaded = NumpyValueNet.load(path)
+    obs = np.zeros(182, dtype="float32")
+    p = loaded.prob(obs)
+    assert 0.0 <= p <= 1.0
+    assert abs(loaded.logit(obs) - net.logit(obs)) < 1e-5
+
+
+def test_search_with_value_net_returns_masked_action(db_path):
+    from roco_rl.policy import NumpyMLPPolicy
+    from roco_rl.value import NumpyValueNet
+    from roco_rl.search import search_action
+    base = Path(__file__).resolve().parents[1] / "models"
+    value_path = base / "roco_value_v1.npz"
+    if not value_path.exists():
+        return
+    policy = NumpyMLPPolicy.load(base / "roco_policy_best.npz")
+    vnet = NumpyValueNet.load(value_path)
+    env = RocoArenaEnv(
+        opponent="rule", seed=71, team_pool_size=2, db_path=db_path,
+        reward_mode="sparse", max_decisions=3,
+    )
+    try:
+        env.reset(seed=71)
+        mask = env.current_action_mask
+        idx = search_action(env, policy, seed=71, mode="greedy", value_net=vnet)
+        assert 0 <= idx < ACTION_DIM
+        assert bool(mask[idx]) and idx != 19
+    finally:
+        env.close()

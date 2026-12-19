@@ -233,14 +233,22 @@ class PolicyAgent:
         seed: int = 0,
         data: Any = None,
         allow_flee: bool = False,
+        search_mode: str | None = None,
+        value_model: str | Path | None = None,
     ) -> None:
         self.model_path = model_path
         self.policy = load_policy(model_path)
         self.side_id = side_id
         self.deterministic = deterministic
+        self.seed = int(seed)
         self.rng = random.Random(seed)
         self._data = data
         self.allow_flee = bool(allow_flee)
+        self.search_mode = str(search_mode) if search_mode else None
+        self.value_net = None
+        if value_model:
+            from .value import NumpyValueNet
+            self.value_net = NumpyValueNet.load(value_model)
 
     def _get_data(self, ctx):
         if self._data is not None:
@@ -264,6 +272,30 @@ class PolicyAgent:
             # 极端兜底：直接取第一个 legal action（不应发生）
             action = obs.legal_actions[0] if obs.legal_actions else None
             return AgentDecision(action=action, confidence=0.0, rationale="no_legal")
+        if self.search_mode:
+            engine = (getattr(ctx, "tools", None) or {}).get("engine")
+            if engine is not None:
+                from .search import _SearchEnvView, search_action
+                view = _SearchEnvView(engine, data, obs, mask, mapping,
+                                      side=self.side_id)
+                try:
+                    s_idx = search_action(
+                        view, self.policy, seed=self.seed,
+                        mode=self.search_mode, value_net=self.value_net,
+                        side=self.side_id,
+                    )
+                    s_action = mapping.get(s_idx)
+                    if s_action is not None:
+                        probs = self.policy.masked_probs(vec, mask)
+                        return AgentDecision(
+                            action=s_action,
+                            confidence=(float(probs[s_idx])
+                                        if s_idx < len(probs) else 0.0),
+                            rationale=(f"roco_rl_policy+search({self.search_mode}) "
+                                       f"idx={s_idx}"),
+                        )
+                except Exception:
+                    pass
         idx = self.policy.act(
             vec, mask,
             deterministic=self.deterministic,

@@ -275,3 +275,56 @@ RandomAgent 98/100，RuleAgent 85/100。
 两模型 ensemble 在镜像队 20 局/方向里对三个单模型全胜（含对自身成员 20/20）。
 固定队 `team_best` 的 100 局基准：ensemble 对 RandomAgent 96/100、对 RuleAgent
 95/100；随机队伍池（`seed=777`）对 RuleAgent：ensemble 69/100 > team_best 单模型 54/100。
+
+
+## 17. 可选价值网络（value.py / train_value.py）
+
+- `src/roco_rl/value.py`：`NumpyValueNet`，182 → 128 → 64 → 1（tanh）+ sigmoid，
+  输出玩家视角 `P(player wins)`，NumPy 推理。
+- `src/roco_rl/train_value.py`：对局采集 `(可见 obs, 终局结果)`，BCE + Adam 训练。
+  当前 `models/roco_value_v1.npz`：600 局随机队伍 + 300 局 `team_best`（对手 mixture：
+  rule / random / 4 个模型池），10,260 条样本；验证集 accuracy 0.912，
+  Brier 0.072（基线 0.221）。
+- 搜索集成：`search_action(..., value_net=...)` / `SearchAgent(value_model=...)` /
+  `evaluate.py|benchmark.py --value-model`。叶子分数
+  `1000 * (2p - 1) + 0.02 * _score_state`（保留小幅战术 tie-break）。
+- **已知限制（重要）**：价值函数依赖“状态 → 在该策略下胜率”。v1 只在
+  ensemble（`best+selfplay`）作为玩家时校准；用 `randteam` 先验跑同一局面时
+  mean_p 0.222 而实际 0/40，value 叶搜索 0/20。因此它只作为可选组件，
+  默认不启用；若要对其它先验使用，需用对应策略重新训练价值网络。
+
+
+## 18. 双侧搜索与搜索对搜索联赛
+
+- `search.py` 所有内部函数支持 `side`（`player` / `opponent`）；
+  `search_action(..., side="opponent")` 可从对手视角做同样的一步/两步搜索。
+- `PolicyAgent(..., search_mode="expectimax", value_model=...)`：存在 `ctx.tools["engine"]`
+  时用搜索选动作（任何 side），否则回退纯策略。
+- `RocoArenaEnv(opponent_search_mode="expectimax")` 让 `policy` 对手也走搜索；
+  `league.play_episodes(..., opponent_search_mode=...)`、
+  `run_round_robin` 会把 spec 的 `@mode` 同时应用给先手与后手。
+
+搜索对搜索 smoke（镜像 `team_best`，6 局/方向，seed=4040，
+`models/search_vs_search_report.json`）：
+
+| 对局（双方 `@expectimax`） | 先手胜 | 后手胜 |
+|---|---:|---:|
+| ensemble `best+selfplay` vs `selfplay` | 6/6 | 6/6（ensemble 全胜） |
+| ensemble `best+selfplay` vs `randteam` | 5/6 | 6/6（ensemble 全胜） |
+| `selfplay` vs `randteam` | 6/6 | 4/6（合计 selfplay 10/12） |
+
+结论：在双方都开搜索时，两模型 ensemble 仍然最强。
+
+
+## 19. 专家迭代（expectimax 教师）结果记录
+
+`train_expert.py --search-mode expectimax`（教师 = `best+selfplay` ensemble +
+expectimax，60 局，745 条决策样本，val accuracy 0.851）产出学生策略：
+
+- 100 局固定队基准：RandomAgent 97/100、RuleAgent 89/100；
+- 镜像队联赛：对 `roco_policy_best` 0/10（双向）、对 `roco_policy_randteam_best`
+  0/10（双向）、对 `roco_policy_selfplay` 合计 13/20。
+
+未超过现有联赛冠军，未纳入 `models/`（留在 `checkpoints/experiments/`），
+说明 1 步搜索蒸馏到 128×64 MLP 还不足以替代 ensemble；
+后续可尝试更多样本 / 搜索分布对齐的价值网络 / 更深的网络。

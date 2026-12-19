@@ -29,6 +29,8 @@ def main(argv: list[str] | None = None) -> int:
                     choices=["greedy", "minimax", "expectimax",
                              "minimax2", "expectimax2"],
                     default="greedy")
+    ap.add_argument("--value-model", default=None,
+                    help="optional NumpyValueNet .npz for search leaf evaluation")
     args = ap.parse_args(argv)
 
     from .env import RocoArenaEnv
@@ -36,6 +38,10 @@ def main(argv: list[str] | None = None) -> int:
     is_sb3 = model_path.suffix == ".zip"
     policy = None
     sb3_model = None
+    value_net = None
+    if args.value_model:
+        from .value import NumpyValueNet
+        value_net = NumpyValueNet.load(args.value_model)
     if is_sb3:
         from sb3_contrib import MaskablePPO
         sb3_model = MaskablePPO.load(str(model_path), device="cpu")
@@ -74,7 +80,8 @@ def main(argv: list[str] | None = None) -> int:
                 elif args.search:
                     from .search import search_action
                     idx = search_action(env, policy, seed=args.seed * 100003 + i,
-                                        mode=args.search_mode)
+                                        mode=args.search_mode,
+                                        value_net=value_net)
                 else:
                     idx = policy.act(vec, mask, deterministic=not args.stochastic,
                                      rng=ep_rng)

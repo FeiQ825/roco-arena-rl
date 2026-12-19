@@ -40,8 +40,12 @@ export ROCO_ARENA_ROOT=/path/to/roco-arena   # 需要 roco-arena 的 data/ 和 c
 - 自对弈 PFSP 策略：`models/roco_policy_selfplay.npz`（`train_selfplay.py` 3 轮 PFSP 蒸馏/训练，
   快照 round2 在镜像队联赛里 20:0 击败 `roco_policy_best`）
 - 队伍专精策略：`models/roco_policy_team_best.npz`（可见搜索教师专家迭代蒸馏，配 `team_best.json`）
-- **联赛冠军（部署推荐）**：`models/roco_policy_best.npz,models/roco_policy_selfplay.npz`
+- **随机队伍泛化策略**：`models/roco_policy_randteam_best.npz`（随机队伍池 PFSP 冠军；
+  对 RuleAgent：固定 `team_best` 95/100、随机队伍池 73–75/100；随机队伍联赛 Elo 第一）
+- **镜像队联赛冠军（部署推荐）**：`models/roco_policy_best.npz,models/roco_policy_selfplay.npz`
   两模型 ensemble（`models/league_report.json` Elo 1611，排名第一）
+- 可选价值网络：`models/roco_value_v1.npz`（搜索叶评估，见 `docs/architecture.md` §17；
+  只在训练所用策略分布上校准）
 - 队伍：`models/team_best.json`（在排位 5001 候选队伍中通过模拟筛选）
 - 参考基线：`models/roco_policy_v1.npz`（RuleAgent 行为克隆）
 - 训练/评测均只使用排位模式 `5001`，评测对手来自本地 `roco-arena` 模拟器。
@@ -145,6 +149,29 @@ python -m roco_rl.league \
   --team-file models/team_best.json --episodes 20 \
   --out models/league_report.json
 
+# 9b. 随机队伍池 PFSP（去掉 --team-file 与 --mirror-teams；训练双方都用随机队伍）
+python -m roco_rl.train_selfplay \
+  --rounds 3 --steps 30000 --init-checkpoint checkpoints/selfplay/ppo_round2.zip \
+  --pool models/roco_policy_best.npz,models/roco_policy_selfplay.npz,models/roco_policy_team_best.npz \
+  --team-file "" --team-pool-size 32 \
+  --work-dir checkpoints/selfplay_randteam \
+  --champion-out models/roco_policy_randteam_best.npz --seed 6161
+
+# 9c. 搜索对搜索联赛（@mode 对双方都生效；对手搜索由 env.opponent_search_mode 驱动）
+python -m roco_rl.league \
+  --models "models/roco_policy_best.npz+models/roco_policy_selfplay.npz@expectimax,models/roco_policy_selfplay.npz@expectimax,models/roco_policy_randteam_best.npz@expectimax" \
+  --team-file models/team_best.json --episodes 6 --out models/search_vs_search_report.json
+
+# 9d. 价值网络（搜索叶评估，可选）
+python -m roco_rl.train_value \
+  --model models/roco_policy_best.npz,models/roco_policy_selfplay.npz \
+  --opponent mixture \
+  --opponent-policy models/roco_policy_best.npz,models/roco_policy_selfplay.npz,models/roco_policy_team_best.npz,models/roco_policy_randteam_best.npz \
+  --episodes 800 --out models/roco_value_v1.npz
+python -m roco_rl.evaluate --model models/roco_policy_best.npz,models/roco_policy_selfplay.npz \
+  --team-file models/team_best.json --opponent rule --episodes 30 \
+  --search --search-mode expectimax --value-model models/roco_value_v1.npz
+
 # 10. PFSP 自对弈联赛训练（每轮：PFSP 权重 → MaskablePPO 混合对手 → 导出快照 → 入池）
 python -m roco_rl.train_selfplay \
   --rounds 3 --steps 30000 --init-checkpoint checkpoints/ppo_v2.zip \
@@ -216,6 +243,8 @@ src/roco_rl/
   league.py     多模型镜像队伍循环赛 / Elo（models/league_report.json）
   search.py     可见状态 lookahead（greedy/minimax/expectimax + 深度 2）+ SearchAgent
   train_selfplay.py PFSP 自对弈联赛训练（混合对手 + 镜像队快照 + Elo 冠军）
+  value.py      可选价值网络（可见状态 → P(win)），搜索叶评估
+  train_value.py 价值网络数据采集与训练
   serve.py      可选 HTTP 推理服务（/health, /predict）
   train_ppo.py  可选 MaskablePPO 训练入口（支持续训/导出 .npz）
 docs/
@@ -224,7 +253,9 @@ docs/
 models/
   roco_policy_best.npz 通用 PPO 策略（ensemble 成员）
   roco_policy_selfplay.npz PFSP 自对弈快照（ensemble 成员）
+  roco_policy_randteam_best.npz 随机队伍池 PFSP 策略（泛化）
   roco_policy_team_best.npz 队伍专精蒸馏策略
+  roco_value_v1.npz    可选价值网络（搜索叶评估）
   team_best.json       当前最佳排位队伍
   roco_policy_v1.npz   BC 基线模型
 ```

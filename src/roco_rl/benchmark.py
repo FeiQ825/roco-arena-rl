@@ -13,10 +13,15 @@ from .policy import load_policy
 
 
 def run_eval(env, policy, *, opponent: str, episodes: int, seed: int,
-             search_mode: str | None = None, team_file: str | None = None) -> dict:
+             search_mode: str | None = None, team_file: str | None = None,
+             value_model: str | None = None) -> dict:
     import random
     from .search import search_action
 
+    value_net = None
+    if value_model:
+        from .value import NumpyValueNet
+        value_net = NumpyValueNet.load(value_model)
     fixed_team = None
     if team_file:
         doc = json.loads(Path(team_file).read_text(encoding="utf-8"))
@@ -37,7 +42,8 @@ def run_eval(env, policy, *, opponent: str, episodes: int, seed: int,
             if not mask.any():
                 idx = 0
             elif search_mode is not None:
-                idx = search_action(env, policy, seed=ep_seed, mode=search_mode)
+                idx = search_action(env, policy, seed=ep_seed, mode=search_mode,
+                                    value_net=value_net)
             else:
                 idx = policy.act(encode_observation(raw, env.data), mask,
                                  deterministic=True, rng=rng)
@@ -68,6 +74,8 @@ def main(argv: list[str] | None = None) -> int:
                     choices=["none", "greedy", "minimax", "expectimax",
                              "minimax2", "expectimax2"],
                     default="none")
+    ap.add_argument("--value-model", default=None,
+                    help="optional NumpyValueNet .npz for search leaf evaluation")
     ap.add_argument("--db-path", default=None)
     ap.add_argument("--team-pool-size", type=int, default=32)
     ap.add_argument("--out", default="models/evaluation_report.json")
@@ -85,7 +93,8 @@ def main(argv: list[str] | None = None) -> int:
             r = run_eval(env, policy, opponent=opp, episodes=args.episodes,
                          seed=args.seed, search_mode=(
                              None if args.search_mode == "none" else args.search_mode),
-                         team_file=args.team_file)
+                         team_file=args.team_file,
+                         value_model=args.value_model)
             results.append(r)
             print(f"{opp}: {r['wins']['player']}/{r['episodes']} "
                   f"({r['win_rate']:.2%})")

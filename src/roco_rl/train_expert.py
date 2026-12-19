@@ -66,7 +66,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--teacher-model", default="models/roco_policy_best.npz")
     ap.add_argument("--opponent-policy", default=None,
                     help="optional comma-separated policy pool for env opponent mixture")
-    ap.add_argument("--search-mode", choices=["greedy", "minimax"], default="greedy")
+    ap.add_argument("--search-mode",
+                    choices=["greedy", "minimax", "expectimax",
+                             "minimax2", "expectimax2"],
+                    default="greedy")
     ap.add_argument("--db-path", default=None)
     ap.add_argument("--team-pool-size", type=int, default=8)
     ap.add_argument("--epochs", type=int, default=25)

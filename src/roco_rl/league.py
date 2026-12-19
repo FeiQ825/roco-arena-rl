@@ -34,11 +34,14 @@ def evaluate_policy_spec(spec: str):
 
 def play_episodes(env, policy, *, opponent: str, opponent_policy: str | None = None,
                   episodes: int, seed: int, search_mode: str | None = None,
-                  fixed_team: dict | None = None) -> tuple[int, int]:
+                  fixed_team: dict | None = None,
+                  opponent_search_mode: str | None = None) -> tuple[int, int]:
     """Play ``episodes`` games with the learner side as player; return (wins, games)."""
     from .search import search_action
 
     env.opponent_name = str(opponent)
+    if hasattr(env, "opponent_search_mode"):
+        env.opponent_search_mode = opponent_search_mode
     if opponent_policy is not None:
         if hasattr(env, "opponent_policy_paths"):
             env.opponent_policy_paths = [
@@ -98,7 +101,7 @@ def run_round_robin(specs: list[str], *, team_file: str | None = None,
                 continue
             for p1, p2 in ((a, b), (b, a)):
                 pol1, mode1 = loaded[p1]
-                p2_path, _ = parse_model_spec(p2)
+                p2_path, mode2 = parse_model_spec(p2)
                 env = RocoArenaEnv(
                     opponent="policy", opponent_policy=p2_path,
                     seed=seed + i * 100 + j * 10, team_pool_size=8,
@@ -110,6 +113,7 @@ def run_round_robin(specs: list[str], *, team_file: str | None = None,
                         env, pol1, opponent="policy", episodes=episodes,
                         seed=seed + i * 1000 + j * 100 + (0 if p1 == a else 1),
                         search_mode=mode1, fixed_team=team,
+                        opponent_search_mode=mode2,
                     )
                 finally:
                     env.close()

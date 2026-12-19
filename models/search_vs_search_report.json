@@ -1,0 +1,55 @@
+{
+  "mode": "ranked-5001",
+  "team_file": "models/team_best.json",
+  "seed": 4040,
+  "episodes_per_direction": 6,
+  "elo": {
+    "models/roco_policy_best.npz+models/roco_policy_selfplay.npz@expectimax": 1553.55,
+    "models/roco_policy_selfplay.npz@expectimax": 1479.32,
+    "models/roco_policy_randteam_best.npz@expectimax": 1467.13
+  },
+  "games": [
+    {
+      "player": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz@expectimax",
+      "opponent": "models/roco_policy_selfplay.npz@expectimax",
+      "wins": 6,
+      "games": 6,
+      "score": 1.0
+    },
+    {
+      "player": "models/roco_policy_selfplay.npz@expectimax",
+      "opponent": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz@expectimax",
+      "wins": 0,
+      "games": 6,
+      "score": 0.0
+    },
+    {
+      "player": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz@expectimax",
+      "opponent": "models/roco_policy_randteam_best.npz@expectimax",
+      "wins": 5,
+      "games": 6,
+      "score": 0.8333
+    },
+    {
+      "player": "models/roco_policy_randteam_best.npz@expectimax",
+      "opponent": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz@expectimax",
+      "wins": 0,
+      "games": 6,
+      "score": 0.0
+    },
+    {
+      "player": "models/roco_policy_selfplay.npz@expectimax",
+      "opponent": "models/roco_policy_randteam_best.npz@expectimax",
+      "wins": 6,
+      "games": 6,
+      "score": 1.0
+    },
+    {
+      "player": "models/roco_policy_randteam_best.npz@expectimax",
+      "opponent": "models/roco_policy_selfplay.npz@expectimax",
+      "wins": 4,
+      "games": 6,
+      "score": 0.6667
+    }
+  ]
+}

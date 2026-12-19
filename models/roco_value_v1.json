@@ -1,0 +1,40 @@
+{
+  "model": "models/roco_value_v1.npz",
+  "mode": "ranked-5001",
+  "player_model": "models/roco_policy_best.npz,models/roco_policy_selfplay.npz",
+  "opponent_pool": [
+    "models/roco_policy_best.npz",
+    "models/roco_policy_selfplay.npz",
+    "models/roco_policy_team_best.npz",
+    "models/roco_policy_randteam_best.npz"
+  ],
+  "episodes_random_team": 600,
+  "episodes_team_best": 300,
+  "samples": 12070,
+  "epochs": 40,
+  "hidden": [
+    128,
+    64
+  ],
+  "seed": 9090,
+  "stats": {
+    "train": {
+      "samples": 10260,
+      "bce": 0.0318,
+      "brier": 0.009,
+      "base_brier": 0.2224,
+      "acc": 0.9873,
+      "mean_p": 0.6629,
+      "mean_y": 0.6662
+    },
+    "val": {
+      "samples": 1810,
+      "bce": 0.2933,
+      "brier": 0.072,
+      "base_brier": 0.2209,
+      "acc": 0.9122,
+      "mean_p": 0.6503,
+      "mean_y": 0.6707
+    }
+  }
+}

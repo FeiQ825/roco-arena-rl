@@ -47,6 +47,7 @@ class RocoArenaEnv(gym.Env):
         pvp_config_id: str = "config0_official",
         allow_flee: bool = False,
         opponent_policy: str | Path | None = None,
+        opponent_search_mode: str | None = None,
         fixed_team_a: dict[str, Any] | None = None,
         fixed_team_b: dict[str, Any] | None = None,
         render_mode: str | None = None,
@@ -77,6 +78,8 @@ class RocoArenaEnv(gym.Env):
                     self.opponent_policy_paths.append(Path(val).expanduser().resolve())
         self.opponent_policy_path = (self.opponent_policy_paths[0]
                                      if self.opponent_policy_paths else None)
+        self.opponent_search_mode = (str(opponent_search_mode)
+                                     if opponent_search_mode else None)
         self.fixed_team_a = fixed_team_a if isinstance(fixed_team_a, dict) else None
         self.fixed_team_b = fixed_team_b if isinstance(fixed_team_b, dict) else None
         self.render_mode = render_mode
@@ -184,6 +187,7 @@ class RocoArenaEnv(gym.Env):
                 path, side_id="opponent",
                 deterministic=True, seed=seed, data=self.data,
                 allow_flee=self.allow_flee,
+                search_mode=getattr(self, "opponent_search_mode", None),
             )
         if name == "random":
             from roco_arena.agents.random_agent import RandomAgent
