@@ -1,0 +1,64 @@
+{
+  "mode": "ranked-5001",
+  "protocol": "player uses fixed team file; opponent team drawn from env random team pool (size 32); 100 episodes per cell",
+  "team_file": "models/team_best.json",
+  "opponent_pool": "models/roco_policy_best.npz,models/roco_policy_selfplay.npz,models/roco_policy_team_best.npz,models/roco_policy_randteam_best.npz",
+  "opponents": [
+    "rule",
+    "random",
+    "mixture",
+    "policy"
+  ],
+  "seeds": [
+    2026,
+    777
+  ],
+  "models": {
+    "mixed_v2": "models/roco_policy_mixed_v2_best.npz",
+    "ens4_v2_rand_best_team": "models/roco_policy_mixed_v2_best.npz,models/roco_policy_randteam_best.npz,models/roco_policy_best.npz,models/roco_policy_team_best.npz",
+    "ens2_best_selfplay": "models/roco_policy_best.npz,models/roco_policy_selfplay.npz",
+    "best": "models/roco_policy_best.npz"
+  },
+  "results": {
+    "mixed_v2": {
+      "rule@2026": 0.96,
+      "rule@777": 0.97,
+      "random@2026": 0.97,
+      "random@777": 0.98,
+      "mixture@2026": 0.92,
+      "mixture@777": 0.91,
+      "policy@2026": 0.65,
+      "policy@777": 0.69
+    },
+    "ens4_v2_rand_best_team": {
+      "rule@2026": 1.0,
+      "rule@777": 0.99,
+      "random@2026": 0.98,
+      "random@777": 0.99,
+      "mixture@2026": 0.95,
+      "mixture@777": 0.93,
+      "policy@2026": 0.87,
+      "policy@777": 0.87
+    },
+    "ens2_best_selfplay": {
+      "rule@2026": 0.95,
+      "rule@777": 0.96,
+      "random@2026": 0.96,
+      "random@777": 1.0,
+      "mixture@2026": 0.93,
+      "mixture@777": 0.86,
+      "policy@2026": 0.76,
+      "policy@777": 0.82
+    },
+    "best": {
+      "rule@2026": 0.91,
+      "rule@777": 0.89,
+      "random@2026": 1.0,
+      "random@777": 0.96,
+      "mixture@2026": 0.9,
+      "mixture@777": 0.81,
+      "policy@2026": 0.63,
+      "policy@777": 0.69
+    }
+  }
+}

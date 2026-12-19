@@ -400,3 +400,30 @@ randteam/mixed_v1，seed=8383，3 轮 × 30k steps →
 
 注：本轮 round3 快照在 round 评测里对多个模型只有 0.0–0.2，训练内部联赛非传递性明显，
 冠军按独立联赛 Elo 选取（round2），不按“最后一个快照”盲取。
+
+
+
+## 23. 部署口径评测（固定队 + 对手队伍多样）
+
+`models/league_report.json` 是镜像同队（双方 `team_best`）；真实天梯对手队伍多样，
+因此新增 `roco_rl.deploy_eval`：玩家固定 `team_best`，对手队伍从 32 队随机池抽，
+对手类型 rule / random / mixture（rule+random+策略池）/ policy（4 模型 ensemble）。
+
+`models/deployment_eval_report.json`（100 局/格，seeds 2026 & 777）：
+
+| 配置 | rule | random | mixture | policy ensemble |
+|---|---:|---:|---:|---:|
+| 4 模型 ensemble（v2+randteam+best+team_best） | 1.00 / 0.99 | 0.98 / 0.99 | 0.95 / 0.93 | 0.87 / 0.87 |
+| `mixed_v2` 单模型 | 0.96 / 0.97 | 0.97 / 0.98 | 0.92 / 0.91 | 0.65 / 0.69 |
+| ensemble `best+selfplay` | 0.95 / 0.96 | 0.96 / 1.00 | 0.93 / 0.86 | 0.76 / 0.82 |
+| `roco_policy_best` 单模型 | 0.91 / 0.89 | 1.00 / 0.96 | 0.90 / 0.81 | 0.63 / 0.69 |
+
+结论：同一模型在「镜像同队」与「对手队伍多样」下排名不同——
+`mixed_v2` 是镜像同队联赛冠军（对 4 模型 ensemble 双向 20/20），
+但对手队伍多样时 4 模型 ensemble 全面更强（policy ensemble 对手 0.87 vs 0.65）。
+因此部署推荐：固定 `team_best` + 4 模型 ensemble；镜像队擂台用 `mixed_v2`。
+
+附：`--team-file team_policy_pool_best.json` 在该口径下全面低于 `team_best`
+（rule 0.87 vs 1.00、mixture 0.88 vs 0.95、policy 0.82 vs 0.87），维持 `team_best` 默认。
+另：`randteam_v2` PFSP（seed 9494）在随机队伍池对 RuleAgent 三个 seed 平均 0.683，
+低于 `randteam` 0.707 / `best` 0.700，未晋级（报告在 `checkpoints/experiments/`）。

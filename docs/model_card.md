@@ -7,7 +7,10 @@
 - 依赖环境：`roco-arena` 官方解包表 + 本地 BattleEngine
 - 输入：`BattleObservation` 可见状态编码为 182 维浮点向量
 - 输出：28 维固定动作空间（技能/换人/蓄能/玩家魔法）
-- 部署权重（联赛冠军）：`models/roco_policy_mixed_v2_best.npz`（第 2 代混合镜像/随机队 PFSP，Elo 1648.62）
+- 部署推荐（固定 `team_best`、对手队伍多样）：4 模型 ensemble
+  `models/roco_policy_mixed_v2_best.npz,models/roco_policy_randteam_best.npz,models/roco_policy_best.npz,models/roco_policy_team_best.npz`
+  （`models/deployment_eval_report.json`：rule 99–100、random 98–99、mixture 93–95、policy ensemble 87）
+- 镜像同队联赛冠军：`models/roco_policy_mixed_v2_best.npz`（Elo 1648.62）
 - 上一代混合：`models/roco_policy_mixed_best.npz`（Elo 1600.79）
 - 备选 ensemble：`models/roco_policy_best.npz,models/roco_policy_selfplay.npz`（Elo 1552.02）
 - 备选单模型：`models/roco_policy_team_best.npz`（固定队对 RuleAgent 最强）、

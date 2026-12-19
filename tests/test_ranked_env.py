@@ -514,3 +514,21 @@ def test_env_mirror_prob_controls_fixed_team(db_path):
         assert env.engine.state.sides["player"].team[0].name == team["members"][0]["name"]
     finally:
         env.close()
+
+
+def test_deploy_eval_smoke(tmp_path, db_path):
+    import json
+    from roco_rl.deploy_eval import main as de_main
+    base = Path(__file__).resolve().parents[1] / "models"
+    cfg = tmp_path / "configs.json"
+    cfg.write_text(json.dumps({"best": str(base / "roco_policy_best.npz")}))
+    out = tmp_path / "report.json"
+    rc = de_main([
+        "--configs", str(cfg), "--opponents", "random", "--seeds", "5",
+        "--episodes", "1", "--team-file", "models/team_best.json",
+        "--pool", str(base / "roco_policy_best.npz"), "--team-pool-size", "2",
+        "--db-path", str(db_path), "--out", str(out),
+    ])
+    assert rc == 0
+    doc = json.loads(out.read_text(encoding="utf-8"))
+    assert "best" in doc["results"]
