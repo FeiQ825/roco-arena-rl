@@ -47,6 +47,8 @@ export ROCO_ARENA_ROOT=/path/to/roco-arena   # 需要 roco-arena 的 data/ 和 c
 - 可选价值网络：`models/roco_value_v1.npz`（搜索叶评估，见 `docs/architecture.md` §17；
   只在训练所用策略分布上校准）
 - 队伍：`models/team_best.json`（在排位 5001 候选队伍中通过模拟筛选）
+- 队伍（策略池向）：`models/team_policy_pool_best.json`（61 候选两阶段筛选；对 4 模型策略池
+  229/256、`team_best` 215/256；对 RuleAgent 221/256、`team_best` 231/256）
 - 参考基线：`models/roco_policy_v1.npz`（RuleAgent 行为克隆）
 - 训练/评测均只使用排位模式 `5001`，评测对手来自本地 `roco-arena` 模拟器。
 
@@ -93,11 +95,15 @@ python -m roco_rl.train_bc \
   --episodes 300 --epochs 30 \
   --out models/bc_policy.npz
 
-# 3. 选排位队伍（模拟候选队伍，选最优）
+# 3. 选排位队伍（候选 + 对手池 + 两阶段验证；--player 可为 rule/model/search）
 python -m roco_rl.team \
-  --candidates 24 --opponents 8 \
-  --player rule --seed 2026 \
-  --out models/team_best.json
+  --candidates 60 --opponents 32 --episodes 1 --seed 9090 \
+  --player model --model models/roco_policy_best.npz,models/roco_policy_selfplay.npz \
+  --opponent-agent policy \
+  --opponent-policy models/roco_policy_best.npz,models/roco_policy_selfplay.npz,models/roco_policy_team_best.npz,models/roco_policy_randteam_best.npz \
+  --include-team models/team_best.json \
+  --validate-top 12 --validate-opponents 32 --validate-episodes 2 \
+  --out models/team_policy_pool_best.json
 
 # 4. MaskablePPO 训练（可续训；每个 checkpoint 自动导出 .npz）
 python -m roco_rl.train_ppo \

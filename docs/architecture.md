@@ -328,3 +328,30 @@ expectimax，60 局，745 条决策样本，val accuracy 0.851）产出学生策
 未超过现有联赛冠军，未纳入 `models/`（留在 `checkpoints/experiments/`），
 说明 1 步搜索蒸馏到 128×64 MLP 还不足以替代 ensemble；
 后续可尝试更多样本 / 搜索分布对齐的价值网络 / 更深的网络。
+
+
+
+## 20. 队伍选择升级（team.py）
+
+`roco_rl.team` 现在支持：
+
+- `--player rule|model|search`（`model` 用纯策略，`search` 用可见状态搜索）；
+- `--opponent-agent rule|random|policy|mixture` 与 `--opponent-policy` 策略池轮换；
+- `--include-team` 把一个或多个已有队伍 JSON 加入候选（逗号分隔）；
+- 两阶段筛选：`--validate-top K` 在全新对手队伍与全新 seed 上复评 top K，
+  降低小样本过拟合；输出 `schema_version=2` 报告（`primary` + `validation`）。
+
+运行（ensemble 玩家 + 4 模型策略池对手，seed=9090，61 候选）：
+`models/team_policy_pool_best.json`（内部名 `team-policy-pool-best`）。
+
+独立复测（每个设置 256 局：48/40/40 个新对手队 × 2 个 seed，玩家 = ensemble）：
+
+| 对手 | `team_best` | `team_policy_pool_best` |
+|---|---:|---:|
+| 4 模型策略池 | 215/256（0.840） | **229/256（0.895）** |
+| RuleAgent | **231/256（0.902）** | 221/256（0.863） |
+
+教训：第一轮两阶段筛选（24 局验证）选出的 `candidate-21` 在独立 48 队复测里
+0.719 vs `team_best` 0.781，是明显的验证集过拟合；之后把主赛 32 队、验证 64 局、
+复测 256 局后才得到上面的结论。`team_best` 仍作为对 RuleAgent 的默认队，
+`team_policy_pool_best` 作为对策略池/联赛向的备选。

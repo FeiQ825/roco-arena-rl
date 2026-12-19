@@ -477,3 +477,18 @@ def test_search_with_value_net_returns_masked_action(db_path):
         assert bool(mask[idx]) and idx != 19
     finally:
         env.close()
+
+
+def test_team_selection_smoke(db_path, tmp_path):
+    import json
+    from roco_rl.team import main as team_main
+    out = tmp_path / "team.json"
+    rc = team_main([
+        "--candidates", "2", "--opponents", "2", "--episodes", "1",
+        "--seed", "123", "--player", "rule", "--opponent-agent", "rule",
+        "--db-path", str(db_path), "--out", str(out),
+    ])
+    assert rc == 0
+    doc = json.loads(out.read_text(encoding="utf-8"))
+    assert len(doc["best"]["team"]["members"]) == 6
+    assert doc["ranking"]

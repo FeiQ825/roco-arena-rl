@@ -10,7 +10,9 @@
 - 部署权重（联赛冠军）：`models/roco_policy_best.npz,models/roco_policy_selfplay.npz`（ensemble）
 - 备选单模型：`models/roco_policy_team_best.npz`（固定队对 RuleAgent 最强）、
   `models/roco_policy_selfplay.npz`（PFSP 自对弈快照）
-- 配套队伍：`models/team_best.json`
+- 配套队伍：`models/team_best.json`（对 RuleAgent 默认）；
+  备选 `models/team_policy_pool_best.json`（对策略池更强：229/256 vs 215/256，
+  但 RuleAgent 221/256 vs 231/256，见 `docs/architecture.md` §20）
 
 ## 模型来源
 

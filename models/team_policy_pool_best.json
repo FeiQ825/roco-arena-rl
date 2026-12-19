@@ -1,0 +1,956 @@
+{
+  "schema_version": 2,
+  "mode": "ranked-5001",
+  "selection": {
+    "candidates": 62,
+    "opponents": 32,
+    "episodes": 1,
+    "seed": 9090,
+    "player": "model",
+    "model": "models/roco_policy_best.npz,models/roco_policy_selfplay.npz",
+    "search_mode": null,
+    "opponent_agent": "policy",
+    "opponent_policy": "models/roco_policy_best.npz,models/roco_policy_selfplay.npz,models/roco_policy_team_best.npz,models/roco_policy_randteam_best.npz",
+    "validate_top": 12,
+    "validate_opponents": 32,
+    "validate_episodes": 2,
+    "include_team": "models/team_best.json,models/team_champion.json"
+  },
+  "best": {
+    "index": 0,
+    "team": {
+      "name": "team-policy-pool-best",
+      "members": [
+        {
+          "species_id": "NO.230",
+          "form_id": "NO.230:default",
+          "name": "声波缇塔",
+          "level": 60,
+          "growth_level": 0,
+          "star": 5,
+          "talent_rank": "相当好",
+          "nature": "稳重",
+          "bloodline_id": "5",
+          "ability_id": "200228",
+          "talent": {
+            "hp": 25,
+            "attack": 27,
+            "defense": 36,
+            "special_attack": 50,
+            "special_defense": 9,
+            "speed": 16
+          },
+          "effort": {},
+          "moves": [
+            "mv0186",
+            "mv0015",
+            "mv0071",
+            "mv0047"
+          ],
+          "weight_kg": 72.322,
+          "height_m": 1.135
+        },
+        {
+          "species_id": "NO.305",
+          "form_id": "NO.305:default",
+          "name": "古卷执政官",
+          "level": 60,
+          "growth_level": 0,
+          "star": 5,
+          "talent_rank": "一般般",
+          "nature": "警惕",
+          "bloodline_id": "9",
+          "ability_id": "200244",
+          "talent": {
+            "hp": 43,
+            "attack": 39,
+            "defense": 8,
+            "special_attack": 26,
+            "special_defense": 27,
+            "speed": 49
+          },
+          "effort": {},
+          "moves": [
+            "mv0026",
+            "mv0025",
+            "mv0057",
+            "mv0027"
+          ],
+          "weight_kg": 122.541,
+          "height_m": 2.207
+        },
+        {
+          "species_id": "sp-0076",
+          "form_id": "sp-0076:default",
+          "name": "晶石蜗",
+          "level": 60,
+          "growth_level": 0,
+          "star": 5,
+          "talent_rank": "还不错",
+          "nature": "逞强",
+          "bloodline_id": "8",
+          "ability_id": "200074",
+          "talent": {
+            "hp": 14,
+            "attack": 22,
+            "defense": 5,
+            "special_attack": 30,
+            "special_defense": 17,
+            "speed": 24
+          },
+          "effort": {},
+          "moves": [
+            "mv0204",
+            "mv0219",
+            "mv0265",
+            "mv0182"
+          ]
+        },
+        {
+          "species_id": "NO.149",
+          "form_id": "NO.149:default",
+          "name": "尖嘴狐仙",
+          "level": 60,
+          "growth_level": 0,
+          "star": 5,
+          "talent_rank": "一般般",
+          "nature": "害羞",
+          "bloodline_id": "3",
+          "ability_id": "200150",
+          "talent": {
+            "hp": 38,
+            "attack": 44,
+            "defense": 33,
+            "special_attack": 26,
+            "special_defense": 47,
+            "speed": 12
+          },
+          "effort": {},
+          "moves": [
+            "mv0120",
+            "mv0247",
+            "mv0037",
+            "mv0072"
+          ],
+          "weight_kg": 73.3,
+          "height_m": 1.792
+        },
+        {
+          "species_id": "NO.256",
+          "form_id": "NO.256:default",
+          "name": "红丝绒",
+          "level": 60,
+          "growth_level": 0,
+          "star": 5,
+          "talent_rank": "了不起",
+          "nature": "勇敢",
+          "bloodline_id": "2",
+          "ability_id": "200152",
+          "talent": {
+            "hp": 10,
+            "attack": 12,
+            "defense": 5,
+            "special_attack": 50,
+            "special_defense": 12,
+            "speed": 17
+          },
+          "effort": {},
+          "moves": [
+            "mv0120",
+            "mv0398",
+            "mv0123",
+            "mv0041"
+          ],
+          "weight_kg": 28.09,
+          "height_m": 0.814
+        },
+        {
+          "species_id": "NO.093",
+          "form_id": "NO.093:default",
+          "name": "绿草精灵",
+          "level": 60,
+          "growth_level": 0,
+          "star": 5,
+          "talent_rank": "一般般",
+          "nature": "温顺",
+          "bloodline_id": "10",
+          "ability_id": "200082",
+          "talent": {
+            "hp": 23,
+            "attack": 24,
+            "defense": 11,
+            "special_attack": 1,
+            "special_defense": 30,
+            "speed": 14
+          },
+          "effort": {},
+          "moves": [
+            "mv0467",
+            "mv0097",
+            "mv0185",
+            "mv0459"
+          ],
+          "weight_kg": 10.13,
+          "height_m": 0.809
+        }
+      ]
+    },
+    "score": {
+      "wins": 55,
+      "games": 64,
+      "win_rate": 0.8594,
+      "avg_turns": 12.7
+    },
+    "primary_score": {
+      "wins": 31,
+      "games": 32,
+      "win_rate": 0.9688,
+      "avg_turns": 12.5
+    }
+  },
+  "ranking": [
+    {
+      "index": 0,
+      "name": "candidate-1",
+      "primary": {
+        "wins": 31,
+        "games": 32,
+        "win_rate": 0.9688,
+        "avg_turns": 12.5
+      },
+      "validation": {
+        "wins": 55,
+        "games": 64,
+        "win_rate": 0.8594,
+        "avg_turns": 12.7
+      }
+    },
+    {
+      "index": 1,
+      "name": "seed-team_best",
+      "primary": {
+        "wins": 28,
+        "games": 32,
+        "win_rate": 0.875,
+        "avg_turns": 16.09
+      },
+      "validation": {
+        "wins": 53,
+        "games": 64,
+        "win_rate": 0.8281,
+        "avg_turns": 12.75
+      }
+    },
+    {
+      "index": 2,
+      "name": "candidate-10",
+      "primary": {
+        "wins": 23,
+        "games": 32,
+        "win_rate": 0.7188,
+        "avg_turns": 9.81
+      },
+      "validation": {
+        "wins": 53,
+        "games": 64,
+        "win_rate": 0.8281,
+        "avg_turns": 7.78
+      }
+    },
+    {
+      "index": 3,
+      "name": "candidate-54",
+      "primary": {
+        "wins": 27,
+        "games": 32,
+        "win_rate": 0.8438,
+        "avg_turns": 15.75
+      },
+      "validation": {
+        "wins": 52,
+        "games": 64,
+        "win_rate": 0.8125,
+        "avg_turns": 16.0
+      }
+    },
+    {
+      "index": 4,
+      "name": "candidate-51",
+      "primary": {
+        "wins": 28,
+        "games": 32,
+        "win_rate": 0.875,
+        "avg_turns": 10.88
+      },
+      "validation": {
+        "wins": 49,
+        "games": 64,
+        "win_rate": 0.7656,
+        "avg_turns": 10.22
+      }
+    },
+    {
+      "index": 5,
+      "name": "seed-team_champion",
+      "primary": {
+        "wins": 25,
+        "games": 32,
+        "win_rate": 0.7812,
+        "avg_turns": 9.59
+      },
+      "validation": {
+        "wins": 49,
+        "games": 64,
+        "win_rate": 0.7656,
+        "avg_turns": 8.11
+      }
+    },
+    {
+      "index": 6,
+      "name": "candidate-55",
+      "primary": {
+        "wins": 24,
+        "games": 32,
+        "win_rate": 0.75,
+        "avg_turns": 11.16
+      },
+      "validation": {
+        "wins": 48,
+        "games": 64,
+        "win_rate": 0.75,
+        "avg_turns": 11.12
+      }
+    },
+    {
+      "index": 7,
+      "name": "candidate-42",
+      "primary": {
+        "wins": 26,
+        "games": 32,
+        "win_rate": 0.8125,
+        "avg_turns": 10.91
+      },
+      "validation": {
+        "wins": 47,
+        "games": 64,
+        "win_rate": 0.7344,
+        "avg_turns": 10.14
+      }
+    },
+    {
+      "index": 8,
+      "name": "candidate-23",
+      "primary": {
+        "wins": 23,
+        "games": 32,
+        "win_rate": 0.7188,
+        "avg_turns": 10.62
+      },
+      "validation": {
+        "wins": 46,
+        "games": 64,
+        "win_rate": 0.7188,
+        "avg_turns": 9.33
+      }
+    },
+    {
+      "index": 9,
+      "name": "candidate-57",
+      "primary": {
+        "wins": 23,
+        "games": 32,
+        "win_rate": 0.7188,
+        "avg_turns": 16.25
+      },
+      "validation": {
+        "wins": 46,
+        "games": 64,
+        "win_rate": 0.7188,
+        "avg_turns": 13.09
+      }
+    },
+    {
+      "index": 10,
+      "name": "candidate-14",
+      "primary": {
+        "wins": 23,
+        "games": 32,
+        "win_rate": 0.7188,
+        "avg_turns": 8.81
+      },
+      "validation": {
+        "wins": 42,
+        "games": 64,
+        "win_rate": 0.6562,
+        "avg_turns": 7.91
+      }
+    },
+    {
+      "index": 11,
+      "name": "candidate-46",
+      "primary": {
+        "wins": 24,
+        "games": 32,
+        "win_rate": 0.75,
+        "avg_turns": 10.38
+      },
+      "validation": {
+        "wins": 31,
+        "games": 64,
+        "win_rate": 0.4844,
+        "avg_turns": 9.53
+      }
+    },
+    {
+      "index": 12,
+      "name": "candidate-50",
+      "primary": {
+        "wins": 22,
+        "games": 32,
+        "win_rate": 0.6875,
+        "avg_turns": 9.19
+      },
+      "validation": null
+    },
+    {
+      "index": 13,
+      "name": "candidate-18",
+      "primary": {
+        "wins": 22,
+        "games": 32,
+        "win_rate": 0.6875,
+        "avg_turns": 12.88
+      },
+      "validation": null
+    },
+    {
+      "index": 14,
+      "name": "candidate-11",
+      "primary": {
+        "wins": 22,
+        "games": 32,
+        "win_rate": 0.6875,
+        "avg_turns": 18.34
+      },
+      "validation": null
+    },
+    {
+      "index": 15,
+      "name": "candidate-26",
+      "primary": {
+        "wins": 20,
+        "games": 32,
+        "win_rate": 0.625,
+        "avg_turns": 9.25
+      },
+      "validation": null
+    },
+    {
+      "index": 16,
+      "name": "candidate-27",
+      "primary": {
+        "wins": 20,
+        "games": 32,
+        "win_rate": 0.625,
+        "avg_turns": 9.38
+      },
+      "validation": null
+    },
+    {
+      "index": 17,
+      "name": "candidate-28",
+      "primary": {
+        "wins": 20,
+        "games": 32,
+        "win_rate": 0.625,
+        "avg_turns": 11.31
+      },
+      "validation": null
+    },
+    {
+      "index": 18,
+      "name": "candidate-21",
+      "primary": {
+        "wins": 20,
+        "games": 32,
+        "win_rate": 0.625,
+        "avg_turns": 13.09
+      },
+      "validation": null
+    },
+    {
+      "index": 19,
+      "name": "candidate-30",
+      "primary": {
+        "wins": 18,
+        "games": 32,
+        "win_rate": 0.5625,
+        "avg_turns": 9.31
+      },
+      "validation": null
+    },
+    {
+      "index": 20,
+      "name": "candidate-7",
+      "primary": {
+        "wins": 18,
+        "games": 32,
+        "win_rate": 0.5625,
+        "avg_turns": 10.81
+      },
+      "validation": null
+    },
+    {
+      "index": 21,
+      "name": "candidate-12",
+      "primary": {
+        "wins": 18,
+        "games": 32,
+        "win_rate": 0.5625,
+        "avg_turns": 12.19
+      },
+      "validation": null
+    },
+    {
+      "index": 22,
+      "name": "candidate-34",
+      "primary": {
+        "wins": 17,
+        "games": 32,
+        "win_rate": 0.5312,
+        "avg_turns": 11.75
+      },
+      "validation": null
+    },
+    {
+      "index": 23,
+      "name": "candidate-36",
+      "primary": {
+        "wins": 17,
+        "games": 32,
+        "win_rate": 0.5312,
+        "avg_turns": 12.66
+      },
+      "validation": null
+    },
+    {
+      "index": 24,
+      "name": "candidate-9",
+      "primary": {
+        "wins": 17,
+        "games": 32,
+        "win_rate": 0.5312,
+        "avg_turns": 13.38
+      },
+      "validation": null
+    },
+    {
+      "index": 25,
+      "name": "candidate-49",
+      "primary": {
+        "wins": 17,
+        "games": 32,
+        "win_rate": 0.5312,
+        "avg_turns": 13.75
+      },
+      "validation": null
+    },
+    {
+      "index": 26,
+      "name": "candidate-53",
+      "primary": {
+        "wins": 16,
+        "games": 32,
+        "win_rate": 0.5,
+        "avg_turns": 9.28
+      },
+      "validation": null
+    },
+    {
+      "index": 27,
+      "name": "candidate-56",
+      "primary": {
+        "wins": 16,
+        "games": 32,
+        "win_rate": 0.5,
+        "avg_turns": 10.25
+      },
+      "validation": null
+    },
+    {
+      "index": 28,
+      "name": "candidate-25",
+      "primary": {
+        "wins": 16,
+        "games": 32,
+        "win_rate": 0.5,
+        "avg_turns": 11.62
+      },
+      "validation": null
+    },
+    {
+      "index": 29,
+      "name": "candidate-47",
+      "primary": {
+        "wins": 16,
+        "games": 32,
+        "win_rate": 0.5,
+        "avg_turns": 16.12
+      },
+      "validation": null
+    },
+    {
+      "index": 30,
+      "name": "candidate-4",
+      "primary": {
+        "wins": 15,
+        "games": 32,
+        "win_rate": 0.4688,
+        "avg_turns": 8.5
+      },
+      "validation": null
+    },
+    {
+      "index": 31,
+      "name": "candidate-41",
+      "primary": {
+        "wins": 15,
+        "games": 32,
+        "win_rate": 0.4688,
+        "avg_turns": 8.72
+      },
+      "validation": null
+    },
+    {
+      "index": 32,
+      "name": "candidate-37",
+      "primary": {
+        "wins": 15,
+        "games": 32,
+        "win_rate": 0.4688,
+        "avg_turns": 10.53
+      },
+      "validation": null
+    },
+    {
+      "index": 33,
+      "name": "candidate-19",
+      "primary": {
+        "wins": 15,
+        "games": 32,
+        "win_rate": 0.4688,
+        "avg_turns": 10.78
+      },
+      "validation": null
+    },
+    {
+      "index": 34,
+      "name": "candidate-15",
+      "primary": {
+        "wins": 14,
+        "games": 32,
+        "win_rate": 0.4375,
+        "avg_turns": 8.47
+      },
+      "validation": null
+    },
+    {
+      "index": 35,
+      "name": "candidate-48",
+      "primary": {
+        "wins": 14,
+        "games": 32,
+        "win_rate": 0.4375,
+        "avg_turns": 13.22
+      },
+      "validation": null
+    },
+    {
+      "index": 36,
+      "name": "candidate-8",
+      "primary": {
+        "wins": 14,
+        "games": 32,
+        "win_rate": 0.4375,
+        "avg_turns": 13.41
+      },
+      "validation": null
+    },
+    {
+      "index": 37,
+      "name": "candidate-58",
+      "primary": {
+        "wins": 14,
+        "games": 32,
+        "win_rate": 0.4375,
+        "avg_turns": 14.0
+      },
+      "validation": null
+    },
+    {
+      "index": 38,
+      "name": "candidate-24",
+      "primary": {
+        "wins": 13,
+        "games": 32,
+        "win_rate": 0.4062,
+        "avg_turns": 10.84
+      },
+      "validation": null
+    },
+    {
+      "index": 39,
+      "name": "candidate-0",
+      "primary": {
+        "wins": 13,
+        "games": 32,
+        "win_rate": 0.4062,
+        "avg_turns": 11.28
+      },
+      "validation": null
+    },
+    {
+      "index": 40,
+      "name": "candidate-45",
+      "primary": {
+        "wins": 13,
+        "games": 32,
+        "win_rate": 0.4062,
+        "avg_turns": 12.22
+      },
+      "validation": null
+    },
+    {
+      "index": 41,
+      "name": "candidate-31",
+      "primary": {
+        "wins": 13,
+        "games": 32,
+        "win_rate": 0.4062,
+        "avg_turns": 16.5
+      },
+      "validation": null
+    },
+    {
+      "index": 42,
+      "name": "candidate-40",
+      "primary": {
+        "wins": 11,
+        "games": 32,
+        "win_rate": 0.3438,
+        "avg_turns": 5.12
+      },
+      "validation": null
+    },
+    {
+      "index": 43,
+      "name": "candidate-3",
+      "primary": {
+        "wins": 11,
+        "games": 32,
+        "win_rate": 0.3438,
+        "avg_turns": 11.28
+      },
+      "validation": null
+    },
+    {
+      "index": 44,
+      "name": "candidate-33",
+      "primary": {
+        "wins": 11,
+        "games": 32,
+        "win_rate": 0.3438,
+        "avg_turns": 15.31
+      },
+      "validation": null
+    },
+    {
+      "index": 45,
+      "name": "candidate-35",
+      "primary": {
+        "wins": 10,
+        "games": 32,
+        "win_rate": 0.3125,
+        "avg_turns": 10.0
+      },
+      "validation": null
+    },
+    {
+      "index": 46,
+      "name": "candidate-5",
+      "primary": {
+        "wins": 10,
+        "games": 32,
+        "win_rate": 0.3125,
+        "avg_turns": 10.72
+      },
+      "validation": null
+    },
+    {
+      "index": 47,
+      "name": "candidate-29",
+      "primary": {
+        "wins": 10,
+        "games": 32,
+        "win_rate": 0.3125,
+        "avg_turns": 11.41
+      },
+      "validation": null
+    },
+    {
+      "index": 48,
+      "name": "candidate-52",
+      "primary": {
+        "wins": 9,
+        "games": 32,
+        "win_rate": 0.2812,
+        "avg_turns": 8.78
+      },
+      "validation": null
+    },
+    {
+      "index": 49,
+      "name": "candidate-2",
+      "primary": {
+        "wins": 9,
+        "games": 32,
+        "win_rate": 0.2812,
+        "avg_turns": 12.84
+      },
+      "validation": null
+    },
+    {
+      "index": 50,
+      "name": "candidate-6",
+      "primary": {
+        "wins": 8,
+        "games": 32,
+        "win_rate": 0.25,
+        "avg_turns": 10.47
+      },
+      "validation": null
+    },
+    {
+      "index": 51,
+      "name": "candidate-20",
+      "primary": {
+        "wins": 8,
+        "games": 32,
+        "win_rate": 0.25,
+        "avg_turns": 11.88
+      },
+      "validation": null
+    },
+    {
+      "index": 52,
+      "name": "candidate-43",
+      "primary": {
+        "wins": 7,
+        "games": 32,
+        "win_rate": 0.2188,
+        "avg_turns": 12.09
+      },
+      "validation": null
+    },
+    {
+      "index": 53,
+      "name": "candidate-22",
+      "primary": {
+        "wins": 7,
+        "games": 32,
+        "win_rate": 0.2188,
+        "avg_turns": 12.75
+      },
+      "validation": null
+    },
+    {
+      "index": 54,
+      "name": "candidate-59",
+      "primary": {
+        "wins": 6,
+        "games": 32,
+        "win_rate": 0.1875,
+        "avg_turns": 9.62
+      },
+      "validation": null
+    },
+    {
+      "index": 55,
+      "name": "candidate-39",
+      "primary": {
+        "wins": 6,
+        "games": 32,
+        "win_rate": 0.1875,
+        "avg_turns": 12.78
+      },
+      "validation": null
+    },
+    {
+      "index": 56,
+      "name": "candidate-44",
+      "primary": {
+        "wins": 5,
+        "games": 32,
+        "win_rate": 0.1562,
+        "avg_turns": 8.94
+      },
+      "validation": null
+    },
+    {
+      "index": 57,
+      "name": "candidate-38",
+      "primary": {
+        "wins": 5,
+        "games": 32,
+        "win_rate": 0.1562,
+        "avg_turns": 10.47
+      },
+      "validation": null
+    },
+    {
+      "index": 58,
+      "name": "candidate-13",
+      "primary": {
+        "wins": 5,
+        "games": 32,
+        "win_rate": 0.1562,
+        "avg_turns": 11.0
+      },
+      "validation": null
+    },
+    {
+      "index": 59,
+      "name": "candidate-32",
+      "primary": {
+        "wins": 4,
+        "games": 32,
+        "win_rate": 0.125,
+        "avg_turns": 11.22
+      },
+      "validation": null
+    },
+    {
+      "index": 60,
+      "name": "candidate-17",
+      "primary": {
+        "wins": 3,
+        "games": 32,
+        "win_rate": 0.0938,
+        "avg_turns": 12.34
+      },
+      "validation": null
+    },
+    {
+      "index": 61,
+      "name": "candidate-16",
+      "primary": {
+        "wins": 0,
+        "games": 32,
+        "win_rate": 0.0,
+        "avg_turns": 8.44
+      },
+      "validation": null
+    }
+  ],
+  "note": "Selected with champion ensemble vs 4-model policy pool (two-stage, seed=9090). See docs/architecture.md section 20."
+}
