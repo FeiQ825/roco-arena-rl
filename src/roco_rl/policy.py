@@ -158,6 +158,69 @@ class NumpyMLPPolicy:
         return int(np.flatnonzero(mask)[-1])
 
 
+
+
+class NumpyEnsemblePolicy:
+    """Average masked probabilities of multiple NumpyMLPPolicy models."""
+
+    def __init__(self, policies: list[NumpyMLPPolicy]) -> None:
+        if not policies:
+            raise ValueError("ensemble requires at least one policy")
+        self.policies = policies
+        self.obs_dim = policies[0].obs_dim
+        self.action_dim = policies[0].action_dim
+        for p in policies:
+            if p.obs_dim != self.obs_dim or p.action_dim != self.action_dim:
+                raise ValueError("ensemble model dimensions mismatch")
+        self.activation = "ensemble"
+        self.metadata = {"source": "ensemble", "members": [p.metadata for p in policies]}
+
+    def logits(self, obs: np.ndarray) -> np.ndarray:
+        return np.mean([p.logits(obs) for p in self.policies], axis=0)
+
+    def masked_probs(self, obs: np.ndarray, action_mask: np.ndarray) -> np.ndarray:
+        probs = [p.masked_probs(obs, action_mask) for p in self.policies]
+        out = np.mean(probs, axis=0)
+        total = float(out.sum())
+        if total > 0:
+            out = out / total
+        return out.astype(np.float32)
+
+    def act(self, obs: np.ndarray, action_mask: np.ndarray, *,
+            deterministic: bool = True, rng: random.Random | None = None,
+            temperature: float = 1.0) -> int:
+        mask = np.asarray(action_mask, dtype=bool).reshape(-1)
+        if not mask.any():
+            return 0
+        if deterministic:
+            probs = self.masked_probs(obs, mask)
+            probs = np.where(mask, probs, -1.0)
+            return int(np.argmax(probs))
+        probs = self.masked_probs(obs, mask)
+        r = (rng or random).random()
+        acc = 0.0
+        for i, p in enumerate(probs):
+            if not mask[i]:
+                continue
+            acc += float(p)
+            if r <= acc:
+                return int(i)
+        return int(np.flatnonzero(mask)[-1])
+
+
+def load_policy(model_path: str | Path | list[str | Path]):
+    """Load one NumpyMLPPolicy or a comma/list ensemble."""
+    if isinstance(model_path, (list, tuple)):
+        paths = [Path(x) for x in model_path]
+    else:
+        raw = str(model_path)
+        if "," in raw:
+            paths = [Path(x.strip()) for x in raw.split(",") if x.strip()]
+        else:
+            return NumpyMLPPolicy.load(Path(raw))
+    return NumpyEnsemblePolicy([NumpyMLPPolicy.load(p) for p in paths])
+
+
 class PolicyAgent:
     """``roco_arena.agents.base.BattleAgent`` adapter around ``NumpyMLPPolicy``."""
 
@@ -171,8 +234,8 @@ class PolicyAgent:
         data: Any = None,
         allow_flee: bool = False,
     ) -> None:
-        self.model_path = Path(model_path)
-        self.policy = NumpyMLPPolicy.load(self.model_path)
+        self.model_path = model_path
+        self.policy = load_policy(model_path)
         self.side_id = side_id
         self.deterministic = deterministic
         self.rng = random.Random(seed)

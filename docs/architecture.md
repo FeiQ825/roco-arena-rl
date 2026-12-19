@@ -180,3 +180,13 @@ RuleAgent 19/20、RandomAgent 20/20，10 局对历史 policy 10/10（小样本�
 当前 20 局/方向结果：通用 `roco_policy_best.npz` 对队伍专精
 `roco_policy_team_best.npz` 在镜像队伍对抗中占优（说明专精模型对 RuleAgent
 的 99% 与对通用策略的强度不是同一维度的指标）。
+
+
+## 13. 多模型 ensemble
+
+`roco_rl.policy.load_policy("a.npz,b.npz")` 可加载 `NumpyEnsemblePolicy`：
+对各成员策略的 masked 概率取平均，再做确定性 argmax。`evaluate.py`、`SearchAgent`
+和 `PolicyAgent` 均可传逗号分隔的模型路径。
+
+当前 100 局 + `team_best`（seed=2026）：ensemble 对 RandomAgent 98/100，
+对 RuleAgent 97/100；队伍专精单模型仍是对 RuleAgent 99/100 的最佳单模型。

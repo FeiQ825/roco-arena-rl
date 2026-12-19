@@ -94,6 +94,12 @@ python -m roco_rl.evaluate \
   --team-file models/team_best.json \
   --opponent rule --episodes 100
 
+# 多模型 ensemble（逗号分隔路径）
+python -m roco_rl.evaluate \
+  --model models/roco_policy_best.npz,models/roco_policy_team_best.npz \
+  --team-file models/team_best.json \
+  --opponent rule --episodes 100
+
 # 6. 可选：1 步确定性搜索（AlphaZero-style search lite）
 python -m roco_rl.evaluate \
   --model models/roco_policy_best.npz \
@@ -173,7 +179,7 @@ NumPy 向量，包含：
 src/roco_rl/
   env.py        Gymnasium 环境：RocoArenaEnv
   features.py   可见状态编码 + 固定动作映射
-  policy.py     NumPy MLP 策略 + BattleAgent 适配
+  policy.py     NumPy MLP / 多模型 ensemble 策略 + BattleAgent 适配
   train_bc.py   行为克隆训练 + 导出 .npz
   evaluate.py   对 Random / Rule / Policy 基线评估（支持固定队伍）
   team.py       排位队伍模拟选择

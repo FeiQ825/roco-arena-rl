@@ -161,14 +161,14 @@ class SearchAgent:
     def __init__(self, model_path, side_id: str = "player", *,
                  seed: int = 0, data=None, allow_flee: bool = False,
                  search_mode: str = "greedy"):
-        from .policy import NumpyMLPPolicy, PolicyAgent
+        from .policy import load_policy, PolicyAgent
         self.model_path = model_path
         self.side_id = side_id
         self.seed = int(seed)
         self.data = data
         self.allow_flee = bool(allow_flee)
         self.search_mode = str(search_mode or "greedy")
-        self.policy = NumpyMLPPolicy.load(model_path)
+        self.policy = load_policy(model_path)
         self._fallback = PolicyAgent(
             model_path, side_id=side_id, deterministic=True,
             seed=seed, data=data, allow_flee=allow_flee,

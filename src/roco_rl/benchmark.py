@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from .features import encode_observation
-from .policy import NumpyMLPPolicy
+from .policy import load_policy
 
 
 def run_eval(env, policy, *, opponent: str, episodes: int, seed: int,
@@ -72,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     from .env import RocoArenaEnv
-    policy = NumpyMLPPolicy.load(args.model)
+    policy = load_policy(args.model)
     env = RocoArenaEnv(
         opponent="rule", seed=args.seed, team_pool_size=args.team_pool_size,
         db_path=args.db_path, reward_mode="sparse",

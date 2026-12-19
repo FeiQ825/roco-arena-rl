@@ -266,3 +266,19 @@ def test_team_best_model_loads():
     agent = PolicyAgent(model)
     assert agent.policy.obs_dim == OBS_DIM
     assert agent.policy.action_dim == ACTION_DIM
+
+
+def test_ensemble_policy_loads_and_acts(db_path):
+    from roco_rl.policy import load_policy
+    base = Path(__file__).resolve().parents[1] / "models"
+    policy = load_policy(f"{base / 'roco_policy_best.npz'},{base / 'roco_policy_team_best.npz'}")
+    env = RocoArenaEnv(
+        opponent="rule", seed=41, team_pool_size=2,
+        db_path=db_path, reward_mode="sparse", max_decisions=3,
+    )
+    try:
+        env.reset(seed=41)
+        idx = policy.act(env._last_obs, env.current_action_mask, deterministic=True)
+        assert 0 <= idx < ACTION_DIM
+    finally:
+        env.close()

@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from .features import encode_observation
-from .policy import NumpyMLPPolicy
+from .policy import load_policy
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -37,7 +37,7 @@ def main(argv: list[str] | None = None) -> int:
         from sb3_contrib import MaskablePPO
         sb3_model = MaskablePPO.load(str(model_path), device="cpu")
     else:
-        policy = NumpyMLPPolicy.load(model_path)
+        policy = load_policy(model_path)
     env = RocoArenaEnv(
         opponent=args.opponent, seed=args.seed,
         team_pool_size=args.team_pool_size, db_path=args.db_path,
