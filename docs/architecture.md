@@ -149,3 +149,14 @@ RuleAgent 19/20、RandomAgent 20/20，10 局对历史 policy 10/10（小样本�
 - `POST /predict`：请求体 `{state, legal_actions}`，只使用可见 state 和当前合法动作，
   返回 `action_index` 与具体动作对象；默认屏蔽 `flee`
 - 不读取任何 engine 内部暗牌状态，便于后续由真实客户端/协议适配器填入可见 state
+
+
+## 10. 专家迭代（train_expert.py）
+
+`train_expert.py` 用 `SearchAgent`（当前策略 + 可见状态 greedy/minimax 搜索）作为教师，
+在 `team_best` 固定队伍上收集 60 局决策样本（758 条），蒸馏到 NumPy MLP：
+
+- 输出：`models/roco_policy_team_best.npz`
+- 训练集准确率约 96.6%，验证集约 82.9%
+- 100 局模拟器评测：对 RandomAgent 99/100，对 RuleAgent 99/100（配 `team_best`）
+- 这是队伍专精策略；随机队伍池的通用策略仍是 `models/roco_policy_best.npz`

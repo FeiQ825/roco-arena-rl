@@ -31,6 +31,7 @@ roco-rl-evaluate = "roco_rl.evaluate:main"
 roco-rl-train-ppo = "roco_rl.train_ppo:main"
 roco-rl-team-select = "roco_rl.team:main"
 roco-rl-serve = "roco_rl.serve:main"
+roco-rl-distill = "roco_rl.train_expert:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/roco_rl"]

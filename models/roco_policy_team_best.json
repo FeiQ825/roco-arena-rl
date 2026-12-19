@@ -1,0 +1,36 @@
+{
+  "model": "models/roco_policy_team_best.npz",
+  "mode": "ranked-5001",
+  "source": "expert iteration: visible-state greedy search teacher distilled to NumPy MLP",
+  "team": "models/team_best.json",
+  "obs_dim": 182,
+  "action_dim": 28,
+  "hidden": [
+    128,
+    64
+  ],
+  "activation": "relu",
+  "training": {
+    "episodes": 60,
+    "samples": 758,
+    "teacher": "models/roco_policy_best.npz + visible greedy search",
+    "val_accuracy": 0.8289
+  },
+  "evaluation": {
+    "seed": 2026,
+    "episodes": 100,
+    "with_team_best": {
+      "vs_random": {
+        "wins": 99,
+        "games": 100,
+        "win_rate": 0.99
+      },
+      "vs_rule": {
+        "wins": 99,
+        "games": 100,
+        "win_rate": 0.99
+      }
+    }
+  },
+  "note": "simulator-only; specialist for models/team_best.json; general pool policy is models/roco_policy_best.npz"
+}

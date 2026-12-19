@@ -36,7 +36,8 @@ export ROCO_ARENA_ROOT=/path/to/roco-arena   # 需要 roco-arena 的 data/ 和 c
 
 ## 当前最佳模型与队伍
 
-- 策略模型：`models/roco_policy_best.npz`（MaskablePPO 策略导出，纯 NumPy 可推理）
+- 通用策略：`models/roco_policy_best.npz`（MaskablePPO 策略导出，随机队伍池可泛化）
+- 队伍专精策略：`models/roco_policy_team_best.npz`（可见搜索教师专家迭代蒸馏，配 `team_best.json`）
 - 队伍：`models/team_best.json`（在排位 5001 候选队伍中通过模拟筛选）
 - 参考基线：`models/roco_policy_v1.npz`（RuleAgent 行为克隆）
 - 训练/评测均只使用排位模式 `5001`，评测对手来自本地 `roco-arena` 模拟器。
@@ -48,6 +49,8 @@ export ROCO_ARENA_ROOT=/path/to/roco-arena   # 需要 roco-arena 的 data/ 和 c
 | `roco_policy_best` + `team_best` | RandomAgent | 100/100 |
 | `roco_policy_best` + `team_best` | RuleAgent | 91/100 |
 | `roco_policy_best`（随机队伍池） | RuleAgent | 77/100 |
+| `roco_policy_team_best` + `team_best` | RandomAgent | 99/100 |
+| `roco_policy_team_best` + `team_best` | RuleAgent | 99/100 |
 | `roco_policy_best` + `team_best` + 可见状态 1 步搜索 | RandomAgent | 50/50 |
 | `roco_policy_best` + `team_best` + 可见状态 1 步搜索 | RuleAgent | 48/50 |
 
@@ -78,9 +81,16 @@ python -m roco_rl.train_ppo \
   --out checkpoints/ppo_v2.zip \
   --export-out models/roco_policy_best.npz
 
-# 5. 评估：固定队伍 + 指定对手
+# 5. 专家迭代：把可见状态搜索教师蒸馏成队伍专精策略（较慢）
+python -m roco_rl.train_expert \
+  --episodes 60 --search-mode greedy \
+  --teacher-model models/roco_policy_best.npz \
+  --team-file models/team_best.json \
+  --out models/roco_policy_team_best.npz
+
+# 6. 评估：固定队伍 + 指定对手
 python -m roco_rl.evaluate \
-  --model models/roco_policy_best.npz \
+  --model models/roco_policy_team_best.npz \
   --team-file models/team_best.json \
   --opponent rule --episodes 100
 
@@ -154,6 +164,7 @@ src/roco_rl/
   train_bc.py   行为克隆训练 + 导出 .npz
   evaluate.py   对 Random / Rule / Policy 基线评估（支持固定队伍）
   team.py       排位队伍模拟选择
+  train_expert.py 搜索教师专家迭代蒸馏
   search.py     1 步确定性 lookahead + SearchAgent（BattleAgent 兼容）
   serve.py      可选 HTTP 推理服务（/health, /predict）
   train_ppo.py  可选 MaskablePPO 训练入口（支持续训/导出 .npz）

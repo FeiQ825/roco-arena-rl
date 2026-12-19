@@ -256,3 +256,11 @@ def test_serve_predict_returns_masked_action():
     ]})
     assert out["action_index"] in (0, 18)
     assert out["action"] is not None
+
+
+def test_team_best_model_loads():
+    from roco_rl.policy import PolicyAgent
+    model = Path(__file__).resolve().parents[1] / "models" / "roco_policy_team_best.npz"
+    agent = PolicyAgent(model)
+    assert agent.policy.obs_dim == OBS_DIM
+    assert agent.policy.action_dim == ACTION_DIM
