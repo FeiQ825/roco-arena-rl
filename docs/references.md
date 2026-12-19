@@ -65,6 +65,11 @@
 - Decision Transformer：*Decision Transformer: Reinforcement Learning via Sequence Modeling*（2021）
   - arXiv：https://arxiv.org/abs/2106.01345
   - 借鉴：未来可以用回放/抓包做离线序列策略
+- AlphaStar：*Grandmaster level in StarCraft II using multi-agent reinforcement learning*（Nature 2019）
+  - 链接：https://www.nature.com/articles/s41586-019-1724-z
+  - 借鉴：PFSP（Prioritized Fictitious Self-Play）对手池加权——
+    `train_selfplay.py` 用 `w_i ∝ (1 - 胜率_i)^2` 给池成员加权（见 `docs/architecture.md` §15），
+    快照加入池后参与后续轮次与 Elo 联赛
 
 ## 4. LLM 与长链路游戏操作
 
@@ -83,7 +88,8 @@ roco-arena 规则引擎
    → RocoArenaEnv（Gymnasium，mode=5001，28 维动作 + action_mask）
    → RuleAgent 行为克隆冷启动
    → NumpyMLPPolicy（.npz，可独立推理）
-   → 可选 MaskablePPO / 自对弈（后续）
+   → MaskablePPO + PFSP 自对弈联赛（train_selfplay.py）→ 快照池 → Elo 冠军
+   → 多模型 ensemble / 可见状态 expectimax 搜索（SearchAgent）
 ```
 
 

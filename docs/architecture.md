@@ -190,3 +190,88 @@ RuleAgent 19/20、RandomAgent 20/20，10 局对历史 policy 10/10（小样本�
 
 当前 100 局 + `team_best`（seed=2026）：ensemble 对 RandomAgent 98/100，
 对 RuleAgent 97/100；队伍专精单模型仍是对 RuleAgent 99/100 的最佳单模型。
+
+
+## 14. 搜索升级：策略对手模型 + expectimax + 深度 2
+
+`src/roco_rl/search.py` 支持 5 种模式：`greedy`、`minimax`、`expectimax`、
+`minimax2`、`expectimax2`（`*2` 为两层玩家决策深度）。
+
+- 玩家候选：按当前策略 prior 取 top-k（默认 8），避免无意义的全分支展开。
+- **对手模型**：对克隆状态调用
+  `observation_from_state(state, "opponent", legal)` 构造对手自己视角的可见状态，
+  用同一策略（或其 ensemble）输出合法动作概率；取 top-k（默认 3）作为对手候选。
+  这保证对手模型看不到玩家后排（玩家 bench 在对手视角被 mask），
+  不在对手策略输入里泄漏暗牌。
+- `greedy` 取对手概率最大的动作；`expectimax` 对 top-k 做概率加权；
+  `minimax` 对 top-k 取最坏情况；`*2` 在下一回合递归一次玩家决策。
+- 叶子评分仍只用 `_score_state`：`available_hp`、`alive_count`、己方全队 HP 比、
+  对手当前出战 HP/能量，不读取对手后排 HP/能量/技能。
+- 单步例外保护：每个候选动作用 `state.clone()` + 新 `BattleEngine` 模拟，
+  抛异常时回退到当前状态分数，不影响主局。
+
+实测（本地 CPU）：
+
+| 模式 | 单决策耗时 | 单局耗时 |
+|---|---:|---:|
+| `greedy` | ~30 ms | ~0.4 s |
+| `minimax` / `expectimax` | ~84 ms | ~0.6–0.7 s |
+| `expectimax2` / `minimax2` | ~2 s | ~11 s |
+
+效果（ensemble prior `best+selfplay`，`team_best`，seed=555，30 局对 RuleAgent）：
+无搜索 21/30 → `greedy` 30/30 → `expectimax` 30/30。
+
+注：`minimax` 的一步 worst-case 在镜像队对 `roco_policy_best` 的 12 局测试里 0/12，
+而 `expectimax` 12/12；当前不推荐把 `minimax` 当默认模式。
+
+
+## 15. PFSP 自对弈联赛（train_selfplay.py）
+
+`python -m roco_rl.train_selfplay` 每轮执行：
+
+1. 把当前 checkpoint 导出为 NumPy 策略，对池中每个成员做快速镜像队评测，
+   得到 learner 胜率 `f_i`；
+2. PFSP 权重 `w_i ∝ (1 - f_i)^2 + 0.05`，把池路径按权重扩展到 `--pfsp-slots`
+   个采样槽，传给 `RocoArenaEnv(opponent="mixture")`（random / rule / 池成员各占 1/3）；
+3. MaskablePPO 训练 `--steps`，导出 `round{n}.npz` 并评测 rule / random / 池成员；
+4. 新快照加入池；全部轮次结束后跑 `league.run_round_robin` 选 Elo 冠军。
+
+已跑结果（3 轮 × 30k steps，`--init-checkpoint checkpoints/ppo_v2.zip`、镜像队、
+`models/selfplay_report.json`）：
+
+| 快照 | 对 rule（12 局） | 对 random | 对 best | 对 team_best |
+|---|---:|---:|---:|---:|
+| round1 | 100% | 100% | 100% | 100% |
+| round2 | 100% | 100% | 100% | 58.3% |
+| round3 | 100% | 100% | 100% | 100% |
+
+联赛（10 局/方向，seed=5050）Elo：round2 1579.47 > round3 1549.33 > round1 1509.76 >
+`roco_policy_best` 1449.33 > `roco_policy_team_best` 1412.11；
+round2 被复制到 `models/roco_policy_selfplay.npz`。
+
+独立 100 局基准（`models/selfplay_benchmark.json`，seed=2026，`team_best`）：
+RandomAgent 98/100，RuleAgent 85/100。
+说明：自对弈快照的镜像队对抗更强，但对 RuleAgent 的固定队胜率低于专精模型
+（99/100），两条指标不是同一维度。
+
+
+## 16. 联赛 spec 扩展与 ensemble 对手
+
+- `league.parse_model_spec` 支持 `path+path[@mode]`：`+` 转成逗号路径后由
+  `load_policy` 组成 `NumpyEnsemblePolicy`；`@mode` 让该模型作为搜索 prior。
+- `RocoArenaEnv(opponent="policy", opponent_policy="a.npz,b.npz")` 会把多条路径
+  合并成 ensemble 对手；`mixture` 仍然等概率抽单个池成员，不会误用 ensemble。
+
+当前 `models/league_report.json`（镜像队，20 局/方向，seed=4040）：
+
+| 模型 spec | Elo |
+|---|---:|
+| `roco_policy_best.npz+roco_policy_selfplay.npz` | 1611.21 |
+| `roco_policy_best.npz+roco_policy_selfplay.npz+roco_policy_team_best.npz` | 1520.50 |
+| `roco_policy_selfplay.npz` | 1495.67 |
+| `roco_policy_best.npz` | 1443.83 |
+| `roco_policy_team_best.npz` | 1428.80 |
+
+两模型 ensemble 在镜像队 20 局/方向里对三个单模型全胜（含对自身成员 20/20）。
+固定队 `team_best` 的 100 局基准：ensemble 对 RandomAgent 96/100、对 RuleAgent
+95/100；随机队伍池（`seed=777`）对 RuleAgent：ensemble 69/100 > team_best 单模型 54/100。

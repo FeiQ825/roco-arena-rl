@@ -1,0 +1,32 @@
+{
+  "model": "models/roco_policy_selfplay.npz",
+  "team_file": "models/team_best.json",
+  "mode": "ranked-5001",
+  "seed": 2026,
+  "episodes_per_opponent": 100,
+  "search_mode": "none",
+  "results": [
+    {
+      "opponent": "random",
+      "episodes": 100,
+      "wins": {
+        "player": 98,
+        "opponent": 2,
+        "none": 0
+      },
+      "win_rate": 0.98,
+      "avg_turns": 11.77
+    },
+    {
+      "opponent": "rule",
+      "episodes": 100,
+      "wins": {
+        "player": 85,
+        "opponent": 15,
+        "none": 0
+      },
+      "win_rate": 0.85,
+      "avg_turns": 11.83
+    }
+  ]
+}

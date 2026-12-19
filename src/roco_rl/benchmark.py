@@ -36,7 +36,7 @@ def run_eval(env, policy, *, opponent: str, episodes: int, seed: int,
             mask = env.current_action_mask
             if not mask.any():
                 idx = 0
-            elif search_mode in ("greedy", "minimax"):
+            elif search_mode is not None:
                 idx = search_action(env, policy, seed=ep_seed, mode=search_mode)
             else:
                 idx = policy.act(encode_observation(raw, env.data), mask,
@@ -64,7 +64,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--opponents", default="random,rule")
     ap.add_argument("--episodes", type=int, default=100)
     ap.add_argument("--seed", type=int, default=2026)
-    ap.add_argument("--search-mode", choices=["none", "greedy", "minimax"],
+    ap.add_argument("--search-mode",
+                    choices=["none", "greedy", "minimax", "expectimax",
+                             "minimax2", "expectimax2"],
                     default="none")
     ap.add_argument("--db-path", default=None)
     ap.add_argument("--team-pool-size", type=int, default=32)

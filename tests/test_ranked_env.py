@@ -282,3 +282,93 @@ def test_ensemble_policy_loads_and_acts(db_path):
         assert 0 <= idx < ACTION_DIM
     finally:
         env.close()
+
+
+def test_search_expectimax_modes_return_masked_action(db_path):
+    from roco_rl.policy import NumpyMLPPolicy
+    from roco_rl.search import search_action
+    model_path = Path(__file__).resolve().parents[1] / "models" / "roco_policy_best.npz"
+    policy = NumpyMLPPolicy.load(model_path)
+    env = RocoArenaEnv(
+        opponent="rule", seed=43, team_pool_size=2,
+        db_path=db_path, reward_mode="sparse", max_decisions=3,
+    )
+    try:
+        env.reset(seed=43)
+        mask = env.current_action_mask
+        for mode, kp, ko in (("expectimax", 8, 3), ("minimax2", 3, 2),
+                             ("expectimax2", 3, 2)):
+            idx = search_action(env, policy, seed=43, mode=mode,
+                                top_k_player=kp, top_k_opponent=ko)
+            assert 0 <= idx < ACTION_DIM, mode
+            assert bool(mask[idx]) and idx != 19, mode
+    finally:
+        env.close()
+
+
+def test_opponent_model_does_not_read_player_hidden_bench(db_path):
+    """对手模型只读对手自己的可见视角：改动玩家后排 HP 不影响其动作分布。"""
+    from roco_rl.policy import NumpyMLPPolicy
+    from roco_rl.search import _opponent_distribution
+    from roco_arena.engine.turn import BattleEngine
+
+    model_path = Path(__file__).resolve().parents[1] / "models" / "roco_policy_best.npz"
+    policy = NumpyMLPPolicy.load(model_path)
+    env = RocoArenaEnv(
+        opponent="rule", seed=47, team_pool_size=2,
+        db_path=db_path, reward_mode="sparse",
+    )
+    try:
+        env.reset(seed=47)
+        state = env.engine.state
+        probe = BattleEngine(state.clone(), env.data, seed=state.seed,
+                             pvp_config=env.pvp_config)
+        acts1, w1 = _opponent_distribution(state, probe, env.data, policy, k=3)
+        assert acts1 and len(acts1) == len(w1)
+        # 修改玩家后排（非当前）HP：对手可见视角只有玩家当前出战，不应改变输出。
+        my = state.sides["player"]
+        bench = [c for i, c in enumerate(my.team) if i != my.active_index and c.is_alive()]
+        assert bench, "test needs a visible-only hidden bench member"
+        bench[0].hp = max(1, bench[0].hp // 2)
+        acts2, w2 = _opponent_distribution(state, probe, env.data, policy, k=3)
+        assert [(a.kind, a.move_slot, a.switch_slot, a.magic_target) for a in acts1] == \
+               [(a.kind, a.move_slot, a.switch_slot, a.magic_target) for a in acts2]
+        assert np.allclose(w1, w2, atol=1e-6)
+    finally:
+        env.close()
+
+
+def test_pfsp_weights_prefer_weak_opponents():
+    from roco_rl.train_selfplay import pfsp_weights, repeat_pool_by_weights
+    w = pfsp_weights([0.9, 0.1, 0.5])
+    assert len(w) == 3 and abs(sum(w) - 1.0) < 1e-9
+    assert w[1] > w[2] > w[0]
+    expanded = repeat_pool_by_weights(["a.npz", "b.npz"], w[:2], slots=8)
+    assert len(expanded) == 8
+    assert expanded.count("b.npz") > expanded.count("a.npz")
+
+
+def test_league_parse_model_spec():
+    from roco_rl.league import parse_model_spec
+    assert parse_model_spec("models/x.npz") == ("models/x.npz", None)
+    assert parse_model_spec("models/x.npz@expectimax") == ("models/x.npz", "expectimax")
+    assert parse_model_spec("a,b.npz@minimax2") == ("a,b.npz", "minimax2")
+
+
+def test_ensemble_opponent_and_spec_plus(db_path):
+    from roco_rl.league import parse_model_spec
+    from roco_rl.policy import NumpyEnsemblePolicy
+    base = Path(__file__).resolve().parents[1] / "models"
+    a, b = base / "roco_policy_best.npz", base / "roco_policy_team_best.npz"
+    assert parse_model_spec(f"{a}+{b}@expectimax") == (f"{a},{b}", "expectimax")
+    env = RocoArenaEnv(
+        opponent="policy", opponent_policy=f"{a},{b}",
+        seed=53, team_pool_size=2, db_path=db_path,
+        reward_mode="sparse", max_decisions=4,
+    )
+    try:
+        env.reset(seed=53)
+        assert isinstance(env._opponent.policy, NumpyEnsemblePolicy)
+        assert len(env._opponent.policy.policies) == 2
+    finally:
+        env.close()

@@ -37,7 +37,11 @@ export ROCO_ARENA_ROOT=/path/to/roco-arena   # 需要 roco-arena 的 data/ 和 c
 ## 当前最佳模型与队伍
 
 - 通用策略：`models/roco_policy_best.npz`（MaskablePPO 策略导出，随机队伍池可泛化）
+- 自对弈 PFSP 策略：`models/roco_policy_selfplay.npz`（`train_selfplay.py` 3 轮 PFSP 蒸馏/训练，
+  快照 round2 在镜像队联赛里 20:0 击败 `roco_policy_best`）
 - 队伍专精策略：`models/roco_policy_team_best.npz`（可见搜索教师专家迭代蒸馏，配 `team_best.json`）
+- **联赛冠军（部署推荐）**：`models/roco_policy_best.npz,models/roco_policy_selfplay.npz`
+  两模型 ensemble（`models/league_report.json` Elo 1611，排名第一）
 - 队伍：`models/team_best.json`（在排位 5001 候选队伍中通过模拟筛选）
 - 参考基线：`models/roco_policy_v1.npz`（RuleAgent 行为克隆）
 - 训练/评测均只使用排位模式 `5001`，评测对手来自本地 `roco-arena` 模拟器。
@@ -53,6 +57,22 @@ export ROCO_ARENA_ROOT=/path/to/roco-arena   # 需要 roco-arena 的 data/ 和 c
 | `roco_policy_team_best` + `team_best` | RuleAgent | 99/100 |
 | `roco_policy_best` + `team_best` + 可见状态 1 步搜索 | RandomAgent | 50/50 |
 | `roco_policy_best` + `team_best` + 可见状态 1 步搜索 | RuleAgent | 48/50 |
+| `roco_policy_selfplay` + `team_best` | RandomAgent | 98/100 |
+| `roco_policy_selfplay` + `team_best` | RuleAgent | 85/100 |
+| `roco_policy_best,roco_policy_selfplay` ensemble + `team_best` | RandomAgent | 96/100 |
+| `roco_policy_best,roco_policy_selfplay` ensemble + `team_best` | RuleAgent | 95/100 |
+| `roco_policy_selfplay` 镜像队 vs `roco_policy_best` | `roco_policy_best` | 20/20 |
+| `roco_policy_best,roco_policy_selfplay` ensemble 镜像队 vs `roco_policy_selfplay` | `roco_policy_selfplay` | 20/20 |
+
+联赛（镜像队 `team_best`、seed=4040、20 局/方向）Elo：
+
+| 模型 | Elo |
+|---|---:|
+| `roco_policy_best,roco_policy_selfplay`（ensemble） | 1611.21 |
+| `roco_policy_best,roco_policy_selfplay,roco_policy_team_best`（ensemble） | 1520.50 |
+| `roco_policy_selfplay` | 1495.67 |
+| `roco_policy_best` | 1443.83 |
+| `roco_policy_team_best` | 1428.80 |
 
 这些数字是**模拟器内部评测**，不等于真实游戏天梯/人类实测；真实迁移还需要协议/画面适配
 和用真实对局校准 `roco-arena` 中 E3/E4 规则。详细参考与许可边界见
@@ -100,13 +120,13 @@ python -m roco_rl.evaluate \
   --team-file models/team_best.json \
   --opponent rule --episodes 100
 
-# 6. 可选：1 步确定性搜索（AlphaZero-style search lite）
+# 6. 可选：确定性搜索（可见状态 + 策略对手模型；greedy/minimax/expectimax/…2）
 python -m roco_rl.evaluate \
   --model models/roco_policy_best.npz \
   --team-file models/team_best.json \
-  --opponent rule --episodes 100 --search
+  --opponent rule --episodes 100 --search --search-mode expectimax
 
-# 7. 可选：minimax 模式（对对手当前可见招式取最坏情况，较慢）
+# 7. 可选：minimax / 深度 2（较慢；expectimax2 单决策约 2s，评测请用小 episode）
 python -m roco_rl.evaluate \
   --model models/roco_policy_best.npz \
   --team-file models/team_best.json \
@@ -119,11 +139,19 @@ python -m roco_rl.benchmark \
   --opponents random,rule --episodes 100 \
   --out models/evaluation_report.json
 
-# 9. 多模型镜像队伍循环赛
+# 9. 多模型镜像队伍循环赛（spec 支持 path+path 组成 ensemble 与 path@search_mode）
 python -m roco_rl.league \
-  --models models/roco_policy_best.npz,models/roco_policy_team_best.npz \
+  --models "models/roco_policy_best.npz,models/roco_policy_selfplay.npz,models/roco_policy_best.npz+models/roco_policy_selfplay.npz" \
   --team-file models/team_best.json --episodes 20 \
   --out models/league_report.json
+
+# 10. PFSP 自对弈联赛训练（每轮：PFSP 权重 → MaskablePPO 混合对手 → 导出快照 → 入池）
+python -m roco_rl.train_selfplay \
+  --rounds 3 --steps 30000 --init-checkpoint checkpoints/ppo_v2.zip \
+  --pool models/roco_policy_best.npz,models/roco_policy_team_best.npz \
+  --team-file models/team_best.json --mirror-teams \
+  --work-dir checkpoints/selfplay --champion-out models/roco_policy_selfplay.npz \
+  --report models/selfplay_report.json
 
 # 9. 可选：启动 HTTP 推理服务，供外部适配器/客户端调用
 uv pip install -e ".[serve]"
@@ -186,14 +214,17 @@ src/roco_rl/
   train_expert.py 搜索教师专家迭代蒸馏（较慢）
   benchmark.py  可复现评测报告（models/evaluation_report.json）
   league.py     多模型镜像队伍循环赛 / Elo（models/league_report.json）
-  search.py     1 步确定性 lookahead + SearchAgent（BattleAgent 兼容）
+  search.py     可见状态 lookahead（greedy/minimax/expectimax + 深度 2）+ SearchAgent
+  train_selfplay.py PFSP 自对弈联赛训练（混合对手 + 镜像队快照 + Elo 冠军）
   serve.py      可选 HTTP 推理服务（/health, /predict）
   train_ppo.py  可选 MaskablePPO 训练入口（支持续训/导出 .npz）
 docs/
   references.md 参考项目与论文笔记
   architecture.md 架构与后续路线
 models/
-  roco_policy_best.npz 当前最佳可部署模型
+  roco_policy_best.npz 通用 PPO 策略（ensemble 成员）
+  roco_policy_selfplay.npz PFSP 自对弈快照（ensemble 成员）
+  roco_policy_team_best.npz 队伍专精蒸馏策略
   team_best.json       当前最佳排位队伍
   roco_policy_v1.npz   BC 基线模型
 ```

@@ -25,7 +25,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--stochastic", action="store_true")
     ap.add_argument("--search", action="store_true",
                     help="lookahead for NumPy policy")
-    ap.add_argument("--search-mode", choices=["greedy", "minimax"], default="greedy")
+    ap.add_argument("--search-mode",
+                    choices=["greedy", "minimax", "expectimax",
+                             "minimax2", "expectimax2"],
+                    default="greedy")
     args = ap.parse_args(argv)
 
     from .env import RocoArenaEnv

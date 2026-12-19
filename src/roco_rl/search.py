@@ -1,9 +1,22 @@
-"""One-ply deterministic lookahead (AlphaZero-style search lite) for ranked PVP.
+"""Deterministic visible-state lookahead search for ranked PVP (mode 5001).
 
-For each legal player action, clone the visible BattleEngine state, let a
-RuleAgent predict the opponent response once, execute the pair on the clone,
-and score the resulting state by available HP, team HP, alive count and energy.
-Hidden opponent bench information remains hidden (it is not in the base state).
+Modes
+-----
+- ``greedy``      : one ply; opponent picks the most probable action under the
+                    policy used as an opponent model (heuristic fallback when
+                    no policy is supplied).
+- ``minimax``     : one ply; worst-case over the opponent's top-k candidates.
+- ``expectimax``  : one ply; probability-weighted average over opponent moves.
+- ``minimax2``    : two plies; minimax then minimax.
+- ``expectimax2`` : two plies; expected value (opponent model at both plies).
+
+Hidden-information safety
+-------------------------
+Opponent candidates are built from ``observation_from_state(state, "opponent", ...)``
+so the opponent model only sees what the opponent can see (its own team plus the
+player's active pet; the player's bench stays masked).  The leaf score
+(``_score_state``) reads only ``available_hp``, ``alive_count`` and the visible
+active pet's HP/energy — never hidden bench HP, energy or unrevealed moves.
 """
 
 from __future__ import annotations
@@ -12,7 +25,9 @@ from typing import Any
 
 import numpy as np
 
-from .features import encode_observation
+from .features import action_mask_and_map, encode_observation
+
+ALL_MODES = ("greedy", "minimax", "expectimax", "minimax2", "expectimax2")
 
 
 def _hp_ratio(side: Any) -> float:
@@ -46,29 +61,88 @@ def _score_state(state: Any) -> float:
     )
 
 
-def _opponent_candidates(engine, data, *, minimax: bool = False) -> list[Any]:
-    """Visible-only opponent action candidates.
+def _masked_probs(policy: Any, vec: np.ndarray, mask: np.ndarray):
+    """Return normalized legal-action probabilities from ``policy`` (or None)."""
+    if policy is None:
+        return None
+    mask = np.asarray(mask, dtype=bool).reshape(-1)
+    if not mask.any():
+        return None
+    try:
+        if hasattr(policy, "masked_probs"):
+            probs = np.asarray(policy.masked_probs(vec, mask), dtype=np.float64)
+        else:
+            z = np.asarray(policy.logits(vec), dtype=np.float64).reshape(-1)
+            z = np.where(mask, z, -1e9)
+            z = z - np.max(z)
+            ex = np.exp(z) * mask
+            total = float(ex.sum())
+            if total <= 0:
+                return None
+            probs = ex / total
+    except Exception:
+        return None
+    probs = np.where(mask, probs, 0.0)
+    total = float(probs.sum())
+    if total <= 0:
+        return None
+    return probs / total
 
-    Greedy mode returns the best active damaging/utility action; minimax mode
-    returns all active move candidates so the player can take worst-case score.
-    Never reads opponent bench or instantiates RuleAgent on full state.
+
+def _opponent_visible_vec(state: Any, data: Any, legal: list[Any]) -> np.ndarray:
+    """Encode ``state`` from the opponent's own visible perspective."""
+    from roco_arena.agents.bridge import observation_from_state
+    obs_o = observation_from_state(state, "opponent", legal)
+    return encode_observation(obs_o, data)
+
+
+def _player_visible_vec(state: Any, data: Any, legal: list[Any]) -> np.ndarray:
+    from roco_arena.agents.bridge import observation_from_state
+    obs_p = observation_from_state(state, "player", legal)
+    return encode_observation(obs_p, data)
+
+
+def _opponent_distribution(state: Any, engine: Any, data: Any, policy: Any,
+                           *, k: int = 3) -> tuple[list[Any], list[float]]:
+    """Visible-only opponent action distribution (policy model or heuristic).
+
+    Returns ``(actions, weights)`` for at most ``k`` legal opponent actions;
+    never reads the player's hidden bench (opponent perspective masks it).
     """
     legal = engine.legal_actions("opponent")
     if not legal:
-        return []
-    moves = [a for a in legal if getattr(a, "kind", "") == "move"]
-    if not moves:
-        for a in legal:
-            if getattr(a, "kind", "") in ("gather", "switch", "wait"):
-                return [a]
-        return [legal[0]]
-    active = engine.state.sides["opponent"].active
-    my_active = engine.state.sides["player"].active
+        return [], []
+    mask, mapping = action_mask_and_map(legal)
+    if mask[19]:  # search never assumes the opponent flees
+        mask[19] = False
+        mapping.pop(19, None)
+    valid = [int(i) for i in np.flatnonzero(mask) if i in mapping]
+    if not valid:
+        return [], []
+    try:
+        vec = _opponent_visible_vec(state, data, legal)
+    except Exception:
+        vec = None
+    probs = _masked_probs(policy, vec, mask) if vec is not None else None
+    if probs is not None:
+        order = sorted(valid, key=lambda i: (-float(probs[i]), i))[:max(1, int(k))]
+        weights = np.asarray([float(probs[i]) for i in order], dtype=np.float64)
+        total = float(weights.sum())
+        weights = weights / total if total > 0 else np.full(len(order), 1.0 / len(order))
+        return [mapping[i] for i in order], [float(x) for x in weights]
+
+    # 无策略时的启发式退化：招式按 威力×克制倍率，非招式给低分。
+    opp_active = state.sides["opponent"].active
+    my_active = state.sides["player"].active
     enemy_elems = list(getattr(my_active, "elements", []) or [])
-    scored: list[tuple[tuple[int, float], Any]] = []
-    for a in moves:
+    scored: list[tuple[float, int]] = []
+    for i in valid:
+        a = mapping[i]
+        if getattr(a, "kind", "") != "move":
+            scored.append((0.0, i))
+            continue
         slot_index = getattr(a, "move_slot", 0) or 0
-        slot = next((s for s in active.move_slots if s.slot_index == slot_index), None)
+        slot = next((s for s in opp_active.move_slots if s.slot_index == slot_index), None)
         if slot is None:
             continue
         try:
@@ -76,61 +150,160 @@ def _opponent_candidates(engine, data, *, minimax: bool = False) -> list[Any]:
         except Exception:
             mult = 1.0
         power = float((slot.move.power_params or [0])[0] or 0)
-        scored.append(((int(mult > 1.0), power * mult), a))
-    scored.sort(key=lambda x: x[0], reverse=True)
-    if minimax:
-        # cap branching: top 4 visible opponent moves
-        return [a for _, a in scored[:4]] or [moves[0]]
-    return [scored[0][1]] if scored else [moves[0]]
+        scored.append((power * mult, i))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    order = [i for _, i in scored[:max(1, int(k))]] or valid[:max(1, int(k))]
+    weights = [1.0 / len(order)] * len(order)
+    return [mapping[i] for i in order], weights
 
 
-def search_action(env, policy=None, *, seed: int = 0, mode: str = "greedy") -> int:
-    """Choose a fixed action index by hidden-information-safe lookahead."""
+def _player_candidates(state: Any, engine: Any, data: Any, policy: Any,
+                       k: int, *, root_mask: np.ndarray | None = None,
+                       root_map: dict[int, Any] | None = None,
+                       root_vec: np.ndarray | None = None):
+    """Return ``(candidate_indices, probs, mapping)`` for the player side."""
+    if root_mask is not None and root_map is not None:
+        mask, mapping = root_mask, root_map
+        valid = [int(i) for i in np.flatnonzero(mask) if i in mapping]
+    else:
+        legal = engine.legal_actions("player")
+        mask, mapping = action_mask_and_map(legal)
+        if mask[19]:
+            mask[19] = False
+            mapping.pop(19, None)
+        valid = [int(i) for i in np.flatnonzero(mask) if i in mapping]
+        root_vec = None
+    if not valid:
+        return [], None, mapping
+    if root_vec is None:
+        try:
+            legal_p = engine.legal_actions("player")
+            root_vec = _player_visible_vec(state, data, legal_p)
+        except Exception:
+            root_vec = None
+    probs = _masked_probs(policy, root_vec, mask) if root_vec is not None else None
+    if probs is not None and k > 0 and len(valid) > k:
+        valid = sorted(valid, key=lambda i: (-float(probs[i]), i))[:int(k)]
+    return valid, probs, mapping
+
+
+def _expect_value(state: Any, player_action: Any, opp_actions: list[Any],
+                  opp_weights: list[float], *, child_depth: int, data: Any,
+                  policy: Any, pvp_config: Any, seed: int, mode: str,
+                  k_player: int, k_opponent: int) -> float:
     from roco_arena.engine.turn import BattleEngine
 
-    mask = env.current_action_mask
-    valid = [int(i) for i in np.flatnonzero(mask) if int(i) != 19]
+    minimax = mode.startswith("minimax")
+    vals: list[float] = []
+    for oa, _w in zip(opp_actions, opp_weights):
+        s2 = state.clone()
+        try:
+            e2 = BattleEngine(s2, data, seed=seed, pvp_config=pvp_config)
+            e2.step(player_action, oa)
+            v = _state_value(
+                s2, depth=child_depth, data=data, policy=policy,
+                pvp_config=pvp_config, seed=seed, mode=mode,
+                k_player=k_player, k_opponent=k_opponent,
+            )
+        except Exception:
+            v = _score_state(state)
+        vals.append(float(v))
+    if not vals:
+        return _score_state(state)
+    if minimax:
+        return min(vals)
+    total_w = sum(opp_weights) or 1.0
+    return sum(v * w for v, w in zip(vals, opp_weights)) / total_w
+
+
+def _state_value(state: Any, *, depth: int, data: Any, policy: Any,
+                 pvp_config: Any, seed: int, mode: str,
+                 k_player: int, k_opponent: int) -> float:
+    if state.finished or depth <= 0:
+        return _score_state(state)
+    from roco_arena.engine.turn import BattleEngine
+
+    engine = BattleEngine(state.clone(), data, seed=seed, pvp_config=pvp_config)
+    # 深层继续收窄候选数，控制深度 2 的模拟次数。
+    kp = int(k_player) if depth == 1 else max(2, min(int(k_player), 4))
+    ko = int(k_opponent) if depth == 1 else max(1, min(int(k_opponent), 2))
+    p_valid, p_probs, p_map = _player_candidates(state, engine, data, policy, kp)
+    if not p_valid:
+        return _score_state(state)
+    o_actions, o_weights = _opponent_distribution(state, engine, data, policy, k=ko)
+    if not o_actions:
+        return _score_state(state)
+    if mode == "greedy":
+        b = int(np.argmax(o_weights))
+        o_actions, o_weights = [o_actions[b]], [1.0]
+    best = -1e18
+    for pi in p_valid:
+        v = _expect_value(
+            state, p_map[pi], o_actions, o_weights, child_depth=depth - 1,
+            data=data, policy=policy, pvp_config=pvp_config, seed=seed,
+            mode=mode, k_player=kp, k_opponent=ko,
+        )
+        if p_probs is not None:
+            v += 0.01 * float(np.log(max(float(p_probs[pi]), 1e-12)))
+        if v > best:
+            best = v
+    return float(best)
+
+
+def search_action(env: Any, policy: Any = None, *, seed: int = 0,
+                  mode: str = "greedy", top_k_player: int = 8,
+                  top_k_opponent: int = 3) -> int:
+    """Choose a fixed action index by hidden-information-safe lookahead."""
+    mode = str(mode or "greedy").lower()
+    if mode not in ALL_MODES:
+        mode = "greedy"
+    depth = 2 if mode.endswith("2") else 1
+    root_mode = mode[:-1] if depth == 2 else mode
+    minimax = root_mode == "minimax"
+
+    mask = env.current_action_mask.copy()
+    mapping = dict(env._last_map)
+    if mask[19]:
+        mask[19] = False
+        mapping.pop(19, None)
+    valid = [int(i) for i in np.flatnonzero(mask) if i in mapping]
     if not valid:
-        return int(np.flatnonzero(mask)[0]) if mask.any() else 0
+        raw_mask = env.current_action_mask
+        return int(np.flatnonzero(raw_mask)[0]) if raw_mask.any() else 0
+
     base_state = env.engine.state
-    actions = dict(env._last_map)
     vec = encode_observation(env.raw_observation(), env.data)
-    prior = None
-    if policy is not None:
-        z = policy.logits(vec)
-        z = np.where(mask, z, -1e9)
-        z = z - np.max(z)
-        prior = np.exp(z) * mask
-        prior = prior / max(1e-12, float(prior.sum()))
-    minimax = str(mode).lower() == "minimax"
-    best_idx = valid[0]
-    best_score = -1e18
-    for idx in valid:
-        player_action = actions[idx]
-        # 先生成对手可见候选（从 base_state 计算，避免每候选重复构造）
-        probe = BattleEngine(base_state.clone(), env.data, seed=base_state.seed,
-                             pvp_config=env.pvp_config)
-        opp_candidates = _opponent_candidates(probe, env.data, minimax=minimax)
-        if not opp_candidates:
-            scores = [_score_state(base_state)]
-        else:
-            scores = []
-            for opp_action in opp_candidates:
-                s2 = base_state.clone()
-                e2 = BattleEngine(s2, env.data, seed=base_state.seed,
-                                  pvp_config=env.pvp_config)
-                try:
-                    e2.step(player_action, opp_action)
-                    scores.append(_score_state(s2))
-                except Exception:
-                    scores.append(_score_state(base_state))
-        score = min(scores) if minimax else max(scores)
-        if prior is not None:
-            score += 0.05 * float(np.log(max(float(prior[idx]), 1e-12)))
-        if score > best_score:
-            best_score = score
-            best_idx = idx
-    return int(best_idx)
+    probs = _masked_probs(policy, vec, mask)
+    candidates = valid
+    if probs is not None and top_k_player > 0 and len(valid) > top_k_player:
+        candidates = sorted(valid, key=lambda i: (-float(probs[i]), i))[:int(top_k_player)]
+
+    from roco_arena.engine.turn import BattleEngine
+
+    probe = BattleEngine(base_state.clone(), env.data, seed=base_state.seed,
+                         pvp_config=getattr(env, "pvp_config", None))
+    o_actions, o_weights = _opponent_distribution(
+        base_state, probe, env.data, policy, k=int(top_k_opponent))
+    if not o_actions:
+        return int(candidates[0])
+    if root_mode == "greedy":
+        b = int(np.argmax(o_weights))
+        o_actions, o_weights = [o_actions[b]], [1.0]
+
+    best_idx, best_score = int(candidates[0]), -1e18
+    for pi in candidates:
+        v = _expect_value(
+            base_state, mapping[pi], o_actions, o_weights, child_depth=depth - 1,
+            data=env.data, policy=policy, pvp_config=getattr(env, "pvp_config", None),
+            seed=seed, mode=root_mode,
+            k_player=top_k_player, k_opponent=top_k_opponent,
+        )
+        if probs is not None:
+            v += 0.01 * float(np.log(max(float(probs[pi]), 1e-12)))
+        if v > best_score:
+            best_score = v
+            best_idx = int(pi)
+    return best_idx
 
 
 class _SearchEnvView:
@@ -152,7 +325,7 @@ class _SearchEnvView:
 
 
 class SearchAgent:
-    """BattleAgent-compatible deployable wrapper: policy prior + visible 1-ply search.
+    """BattleAgent-compatible deployable wrapper: policy prior + visible search.
 
     Requires ``ctx.tools['engine']`` (provided by ``roco_arena.engine.runner.run_battle``).
     Only supports the player side for lookahead; otherwise falls back to PolicyAgent.
@@ -160,7 +333,8 @@ class SearchAgent:
 
     def __init__(self, model_path, side_id: str = "player", *,
                  seed: int = 0, data=None, allow_flee: bool = False,
-                 search_mode: str = "greedy"):
+                 search_mode: str = "greedy", top_k_player: int = 8,
+                 top_k_opponent: int = 3):
         from .policy import load_policy, PolicyAgent
         self.model_path = model_path
         self.side_id = side_id
@@ -168,6 +342,8 @@ class SearchAgent:
         self.data = data
         self.allow_flee = bool(allow_flee)
         self.search_mode = str(search_mode or "greedy")
+        self.top_k_player = int(top_k_player)
+        self.top_k_opponent = int(top_k_opponent)
         self.policy = load_policy(model_path)
         self._fallback = PolicyAgent(
             model_path, side_id=side_id, deterministic=True,
@@ -192,7 +368,9 @@ class SearchAgent:
         view = _SearchEnvView(engine, data, obs, mask, mapping)
         try:
             idx = search_action(view, self.policy, seed=self.seed,
-                                mode=self.search_mode)
+                                mode=self.search_mode,
+                                top_k_player=self.top_k_player,
+                                top_k_opponent=self.top_k_opponent)
         except Exception:
             return self._fallback.decide(obs, ctx)
         action = next((a for a in obs.legal_actions if action_index(a) == idx), None)

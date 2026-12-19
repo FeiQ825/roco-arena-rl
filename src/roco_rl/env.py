@@ -171,6 +171,9 @@ class RocoArenaEnv(gym.Env):
             name = _random.Random(seed).choice(choices)
             if name == "policy":
                 path = _random.Random(seed + 17).choice(self.opponent_policy_paths)
+        elif name in ("policy", "model") and self.opponent_policy_paths:
+            # 显式 policy 对手给了多个路径 => 对手侧用 ensemble（逗号交给 load_policy）。
+            path = ",".join(str(p) for p in self.opponent_policy_paths)
         if name in ("policy", "model") or path is not None and name not in ("random", "rule"):
             if path is None and self.opponent_policy_paths:
                 path = _random.Random(seed + 17).choice(self.opponent_policy_paths)

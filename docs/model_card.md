@@ -7,7 +7,9 @@
 - 依赖环境：`roco-arena` 官方解包表 + 本地 BattleEngine
 - 输入：`BattleObservation` 可见状态编码为 182 维浮点向量
 - 输出：28 维固定动作空间（技能/换人/蓄能/玩家魔法）
-- 部署权重：`models/roco_policy_team_best.npz`
+- 部署权重（联赛冠军）：`models/roco_policy_best.npz,models/roco_policy_selfplay.npz`（ensemble）
+- 备选单模型：`models/roco_policy_team_best.npz`（固定队对 RuleAgent 最强）、
+  `models/roco_policy_selfplay.npz`（PFSP 自对弈快照）
 - 配套队伍：`models/team_best.json`
 
 ## 模型来源
@@ -17,32 +19,55 @@
 2. 队伍专精策略：`models/roco_policy_team_best.npz`
    - 使用 `SearchAgent` 可见状态 greedy 搜索作为教师
    - 在 `team_best` 固定队伍上蒸馏（60 局，758 条决策样本）
+3. PFSP 自对弈快照：`models/roco_policy_selfplay.npz`
+   - 从 `checkpoints/ppo_v2.zip` 出发，`train_selfplay.py` 3 轮 × 30k steps
+   - 对手为 `mixture(random / rule / PFSP 加权快照池)`，镜像 `team_best`
+   - 联赛 Elo 冠军 round2（seed=5050，10 局/方向）；见 `models/selfplay_report.json`
+4. 联赛冠军 ensemble：`models/roco_policy_best.npz,models/roco_policy_selfplay.npz`
+   - 两模型 masked 概率平均；`models/league_report.json` Elo 1611（20 局/方向）
 
 ## 搜索增强
 
 - `src/roco_rl/search.py`
-  - `greedy`：对当前可见对手招式进行一步确定性 lookahead
-  - `minimax`：对对手当前可见前 4 个候选招式取最坏情况
+  - `greedy`：对手按策略概率取 argmax（一步确定性 lookahead）
+  - `minimax`：对策略 top-3 对手候选取最坏情况（一步）
+  - `expectimax`：对策略 top-3 对手候选做概率加权期望（一步）
+  - `minimax2` / `expectimax2`：再递归一回合（两层），单决策约 2 s
   - `SearchAgent`：实现 `BattleAgent`，可接入 `run_battle`
-- 搜索不读取对手后排 HP、能量、技能，避免隐藏信息泄漏。
+- 对手候选由 `observation_from_state(state, "opponent", ...)` 构造对手自身可见视角，
+  不读取玩家后排；评分 `_score_state` 只读 `available_hp`、`alive_count` 与可见 active。
 
 ## 当前评测（模拟器内部）
 
-口径：`roco_policy_team_best.npz + team_best.json`，模式 5001，100 局，seed=2026。
+口径：模式 5001、`team_best.json`、100 局、seed=2026（`models/selfplay_benchmark.json`）。
 
-| 对手 | 胜率 |
-|---|---:|
-| RandomAgent | 99/100 |
-| RuleAgent | 99/100 |
+| 策略 | RandomAgent | RuleAgent |
+|---|---:|---:|
+| ensemble `best+selfplay`（联赛冠军） | 96/100 | 95/100 |
+| `roco_policy_selfplay` | 98/100 | 85/100 |
+| `roco_policy_team_best`（固定队专精） | 99/100 | 99/100 |
+
+镜像队联赛（20 局/方向，seed=4040，`models/league_report.json`）：
+ensemble `best+selfplay` 对 `selfplay`、`team_best`、`best` 全胜（20/20），Elo 1611 第一。
+
+搜索增强（ensemble prior，30 局对 RuleAgent，seed=555）：
+无搜索 21/30 → `greedy` 30/30 → `expectimax` 30/30。
 
 可复现脚本：
 
 ```bash
+# 100 局基准
 python -m roco_rl.benchmark \
-  --model models/roco_policy_team_best.npz \
+  --model models/roco_policy_best.npz,models/roco_policy_selfplay.npz \
   --team-file models/team_best.json \
   --opponents random,rule --episodes 100 \
-  --out models/evaluation_report.json
+  --out models/selfplay_benchmark.json
+
+# 镜像队联赛（+ 表示 ensemble，@mode 表示搜索模式）
+python -m roco_rl.league \
+  --models "models/roco_policy_best.npz,models/roco_policy_selfplay.npz,models/roco_policy_best.npz+models/roco_policy_selfplay.npz" \
+  --team-file models/team_best.json --episodes 20 \
+  --out models/league_report.json
 ```
 
 ## 限制与风险
@@ -51,6 +76,8 @@ python -m roco_rl.benchmark \
 - 队伍专精策略依赖 `models/team_best.json`；换队伍时请使用通用策略或重新训练/选队。
 - `roco-arena` 仍存在人工设计口径（E3/E4）与真实服务器规则差距。
 - 未实现真实客户端画面/协议适配；`serve.py` 只提供可见状态到动作的推理接口。
+- `minimax` 一步模式在镜像队测试表现不稳定（0/12），默认推荐 `expectimax` 或 ensemble。
+- 深度 2 搜索（`expectimax2`/`minimax2`）单决策约 2 s、单局约 11 s，仅适合离线强算。
 - 不应把本模型当作绕过游戏规则或在线作弊的工具；真实对局需遵守游戏服务条款。
 
 ## 数据与许可

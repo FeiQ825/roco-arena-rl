@@ -4,10 +4,27 @@
   "seed": 4040,
   "episodes_per_direction": 20,
   "elo": {
-    "models/roco_policy_best.npz": 1530.53,
-    "models/roco_policy_team_best.npz": 1469.47
+    "models/roco_policy_best.npz+models/roco_policy_selfplay.npz": 1611.21,
+    "models/roco_policy_best.npz+models/roco_policy_selfplay.npz+models/roco_policy_team_best.npz": 1520.5,
+    "models/roco_policy_selfplay.npz": 1495.67,
+    "models/roco_policy_best.npz": 1443.83,
+    "models/roco_policy_team_best.npz": 1428.8
   },
   "games": [
+    {
+      "player": "models/roco_policy_best.npz",
+      "opponent": "models/roco_policy_selfplay.npz",
+      "wins": 0,
+      "games": 20,
+      "score": 0.0
+    },
+    {
+      "player": "models/roco_policy_selfplay.npz",
+      "opponent": "models/roco_policy_best.npz",
+      "wins": 20,
+      "games": 20,
+      "score": 1.0
+    },
     {
       "player": "models/roco_policy_best.npz",
       "opponent": "models/roco_policy_team_best.npz",
@@ -18,6 +35,118 @@
     {
       "player": "models/roco_policy_team_best.npz",
       "opponent": "models/roco_policy_best.npz",
+      "wins": 0,
+      "games": 20,
+      "score": 0.0
+    },
+    {
+      "player": "models/roco_policy_best.npz",
+      "opponent": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz",
+      "wins": 0,
+      "games": 20,
+      "score": 0.0
+    },
+    {
+      "player": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz",
+      "opponent": "models/roco_policy_best.npz",
+      "wins": 20,
+      "games": 20,
+      "score": 1.0
+    },
+    {
+      "player": "models/roco_policy_best.npz",
+      "opponent": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz+models/roco_policy_team_best.npz",
+      "wins": 0,
+      "games": 20,
+      "score": 0.0
+    },
+    {
+      "player": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz+models/roco_policy_team_best.npz",
+      "opponent": "models/roco_policy_best.npz",
+      "wins": 20,
+      "games": 20,
+      "score": 1.0
+    },
+    {
+      "player": "models/roco_policy_selfplay.npz",
+      "opponent": "models/roco_policy_team_best.npz",
+      "wins": 7,
+      "games": 20,
+      "score": 0.35
+    },
+    {
+      "player": "models/roco_policy_team_best.npz",
+      "opponent": "models/roco_policy_selfplay.npz",
+      "wins": 10,
+      "games": 20,
+      "score": 0.5
+    },
+    {
+      "player": "models/roco_policy_selfplay.npz",
+      "opponent": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz",
+      "wins": 0,
+      "games": 20,
+      "score": 0.0
+    },
+    {
+      "player": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz",
+      "opponent": "models/roco_policy_selfplay.npz",
+      "wins": 20,
+      "games": 20,
+      "score": 1.0
+    },
+    {
+      "player": "models/roco_policy_selfplay.npz",
+      "opponent": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz+models/roco_policy_team_best.npz",
+      "wins": 0,
+      "games": 20,
+      "score": 0.0
+    },
+    {
+      "player": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz+models/roco_policy_team_best.npz",
+      "opponent": "models/roco_policy_selfplay.npz",
+      "wins": 0,
+      "games": 20,
+      "score": 0.0
+    },
+    {
+      "player": "models/roco_policy_team_best.npz",
+      "opponent": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz",
+      "wins": 0,
+      "games": 20,
+      "score": 0.0
+    },
+    {
+      "player": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz",
+      "opponent": "models/roco_policy_team_best.npz",
+      "wins": 20,
+      "games": 20,
+      "score": 1.0
+    },
+    {
+      "player": "models/roco_policy_team_best.npz",
+      "opponent": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz+models/roco_policy_team_best.npz",
+      "wins": 0,
+      "games": 20,
+      "score": 0.0
+    },
+    {
+      "player": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz+models/roco_policy_team_best.npz",
+      "opponent": "models/roco_policy_team_best.npz",
+      "wins": 20,
+      "games": 20,
+      "score": 1.0
+    },
+    {
+      "player": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz",
+      "opponent": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz+models/roco_policy_team_best.npz",
+      "wins": 20,
+      "games": 20,
+      "score": 1.0
+    },
+    {
+      "player": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz+models/roco_policy_team_best.npz",
+      "opponent": "models/roco_policy_best.npz+models/roco_policy_selfplay.npz",
       "wins": 0,
       "games": 20,
       "score": 0.0
