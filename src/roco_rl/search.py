@@ -124,3 +124,68 @@ def search_action(env, policy=None, *, seed: int = 0) -> int:
             best_score = score
             best_idx = idx
     return int(best_idx)
+
+
+class _SearchEnvView:
+    """Minimal env-like adapter for applying search_action on a BattleObservation."""
+    def __init__(self, engine, data, obs, mask, mapping):
+        self.engine = engine
+        self.data = data
+        self._last_battle_obs = obs
+        self._last_mask = mask
+        self._last_map = mapping
+        self.pvp_config = getattr(engine, "pvp_config", None)
+
+    @property
+    def current_action_mask(self):
+        return self._last_mask
+
+    def raw_observation(self):
+        return self._last_battle_obs
+
+
+class SearchAgent:
+    """BattleAgent-compatible deployable wrapper: policy prior + visible 1-ply search.
+
+    Requires ``ctx.tools['engine']`` (provided by ``roco_arena.engine.runner.run_battle``).
+    Only supports the player side for lookahead; otherwise falls back to PolicyAgent.
+    """
+
+    def __init__(self, model_path, side_id: str = "player", *,
+                 seed: int = 0, data=None, allow_flee: bool = False):
+        from .policy import NumpyMLPPolicy, PolicyAgent
+        self.model_path = model_path
+        self.side_id = side_id
+        self.seed = int(seed)
+        self.data = data
+        self.allow_flee = bool(allow_flee)
+        self.policy = NumpyMLPPolicy.load(model_path)
+        self._fallback = PolicyAgent(
+            model_path, side_id=side_id, deterministic=True,
+            seed=seed, data=data, allow_flee=allow_flee,
+        )
+
+    def decide(self, obs, ctx):
+        from roco_arena.agents.base import AgentDecision
+        tools = getattr(ctx, "tools", None) or {}
+        engine = tools.get("engine")
+        data = tools.get("data") or self.data
+        if engine is None or self.side_id != "player" or data is None:
+            return self._fallback.decide(obs, ctx)
+        from .features import action_index, action_mask_and_map
+        legal_engine = engine.legal_actions("player")
+        mask, mapping = action_mask_and_map(legal_engine)
+        if not self.allow_flee and mask[19]:
+            mask[19] = False
+            mapping.pop(19, None)
+        if not mask.any():
+            return self._fallback.decide(obs, ctx)
+        view = _SearchEnvView(engine, data, obs, mask, mapping)
+        try:
+            idx = search_action(view, self.policy, seed=self.seed)
+        except Exception:
+            return self._fallback.decide(obs, ctx)
+        action = next((a for a in obs.legal_actions if action_index(a) == idx), None)
+        if action is None:
+            return self._fallback.decide(obs, ctx)
+        return AgentDecision(action=action, confidence=0.7, rationale=f"search idx={idx}")

@@ -100,6 +100,7 @@ python -m roco_rl.train_ppo --resume checkpoints/ppo_v1.zip \
 模型是 `.npz` 权重 + 固定 observation/action schema，不依赖训练框架即可被
 `roco_rl.policy.PolicyAgent` 加载；它实现 `roco_arena.agents.base.BattleAgent` 协议，
 可传给 `roco-arena` 的 `run_battle`（需通过队伍/规则适配器接入真实对局循环）。
+需要搜索增强时用 `roco_rl.search.SearchAgent(model_path)`，同样兼容 `run_battle`。
 
 ## 动作空间
 
@@ -142,7 +143,7 @@ src/roco_rl/
   train_bc.py   行为克隆训练 + 导出 .npz
   evaluate.py   对 Random / Rule / Policy 基线评估（支持固定队伍）
   team.py       排位队伍模拟选择
-  search.py     1 步确定性 lookahead（克隆 BattleState + RuleAgent 对手预测）
+  search.py     1 步确定性 lookahead + SearchAgent（BattleAgent 兼容）
   train_ppo.py  可选 MaskablePPO 训练入口（支持续训/导出 .npz）
 docs/
   references.md 参考项目与论文笔记

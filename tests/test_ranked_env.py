@@ -188,3 +188,22 @@ def test_search_score_does_not_read_hidden_opponent_bench(db_path):
         assert abs(before - after) < 1e-6
     finally:
         env.close()
+
+
+def test_search_agent_returns_legal_battle_action(db_path):
+    from roco_rl.search import SearchAgent
+    model = Path(__file__).resolve().parents[1] / "models" / "roco_policy_best.npz"
+    env = RocoArenaEnv(
+        opponent="rule", seed=29, team_pool_size=2,
+        db_path=db_path, reward_mode="sparse", max_decisions=4,
+    )
+    try:
+        env.reset(seed=29)
+        raw = env.raw_observation()
+        agent = SearchAgent(model, data=env.data)
+        from roco_arena.agents.base import AgentContext
+        ctx = AgentContext(seed=29, tools={"engine": env.engine, "data": env.data})
+        dec = agent.decide(raw, ctx)
+        assert dec.action in raw.legal_actions
+    finally:
+        env.close()

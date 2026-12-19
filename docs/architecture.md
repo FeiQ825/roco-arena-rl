@@ -128,3 +128,12 @@ alive_count，对手动作预测使用当前可见的对手 active 技能（gree
 对手后排暗牌送入 RuleAgent。是 E3 工程搜索，用于后期接近 AlphaZero 的推理增强。
 当前 50 局评测：`team_best + best model + visible-only search` 对 RuleAgent 48/50、
 对 RandomAgent 50/50（模拟器内部结果；真实对手仍需 belief 模型）。
+
+
+## 8. SearchAgent 部署包装
+
+`roco_rl.search.SearchAgent(model_path)` 实现 `BattleAgent.decide(obs, ctx)`：
+
+- `ctx.tools["engine"]` 存在且为 player 侧时，执行可见状态 1 步 lookahead
+- 如果缺少 engine/battle 上下文或非 player 侧，自动回退到 `PolicyAgent`
+- 可直接作为 `run_battle` 的 `agent_player`
