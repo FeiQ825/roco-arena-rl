@@ -42,8 +42,10 @@ export ROCO_ARENA_ROOT=/path/to/roco-arena   # 需要 roco-arena 的 data/ 和 c
 - 队伍专精策略：`models/roco_policy_team_best.npz`（可见搜索教师专家迭代蒸馏，配 `team_best.json`）
 - **随机队伍泛化策略**：`models/roco_policy_randteam_best.npz`（随机队伍池 PFSP 冠军；
   对 RuleAgent：固定 `team_best` 95/100、随机队伍池 73–75/100；随机队伍联赛 Elo 第一）
-- **镜像队联赛冠军（部署推荐）**：`models/roco_policy_best.npz,models/roco_policy_selfplay.npz`
-  两模型 ensemble（`models/league_report.json` Elo 1611，排名第一）
+- **镜像队联赛冠军（部署推荐）**：`models/roco_policy_mixed_best.npz`（混合镜像/随机队伍 PFSP，
+  `--mirror-prob 0.5`；`models/league_report.json` Elo 1628.78 第一，对 best/selfplay/team_best/
+  randteam/best+selfplay ensemble 全胜 15/15 双向）
+- 备选 ensemble：`models/roco_policy_best.npz,models/roco_policy_selfplay.npz`（Elo 1584.69）
 - 可选价值网络：`models/roco_value_v1.npz`（搜索叶评估，见 `docs/architecture.md` §17；
   只在训练所用策略分布上校准）
 - 队伍：`models/team_best.json`（在排位 5001 候选队伍中通过模拟筛选）
@@ -69,16 +71,20 @@ export ROCO_ARENA_ROOT=/path/to/roco-arena   # 需要 roco-arena 的 data/ 和 c
 | `roco_policy_best,roco_policy_selfplay` ensemble + `team_best` | RuleAgent | 95/100 |
 | `roco_policy_selfplay` 镜像队 vs `roco_policy_best` | `roco_policy_best` | 20/20 |
 | `roco_policy_best,roco_policy_selfplay` ensemble 镜像队 vs `roco_policy_selfplay` | `roco_policy_selfplay` | 20/20 |
+| `roco_policy_mixed_best` + `team_best` | RandomAgent | 99/100 |
+| `roco_policy_mixed_best` + `team_best` | RuleAgent | 94/100（seed 777：96/100） |
+| `roco_policy_mixed_best`（随机队伍池） | RuleAgent | 68–73/100 |
 
-联赛（镜像队 `team_best`、seed=4040、20 局/方向）Elo：
+联赛（镜像队 `team_best`、seed=4040、15 局/方向）Elo：
 
 | 模型 | Elo |
 |---|---:|
-| `roco_policy_best,roco_policy_selfplay`（ensemble） | 1611.21 |
-| `roco_policy_best,roco_policy_selfplay,roco_policy_team_best`（ensemble） | 1520.50 |
-| `roco_policy_selfplay` | 1495.67 |
-| `roco_policy_best` | 1443.83 |
-| `roco_policy_team_best` | 1428.80 |
+| `roco_policy_mixed_best`（混合 `mirror_prob=0.5`） | 1628.78 |
+| `roco_policy_best,roco_policy_selfplay`（ensemble） | 1584.69 |
+| `roco_policy_selfplay` | 1504.11 |
+| `roco_policy_randteam_best` | 1477.63 |
+| `roco_policy_best` | 1415.19 |
+| `roco_policy_team_best` | 1389.60 |
 
 这些数字是**模拟器内部评测**，不等于真实游戏天梯/人类实测；真实迁移还需要协议/画面适配
 和用真实对局校准 `roco-arena` 中 E3/E4 规则。详细参考与许可边界见
@@ -179,12 +185,13 @@ python -m roco_rl.evaluate --model models/roco_policy_best.npz,models/roco_polic
   --search --search-mode expectimax --value-model models/roco_value_v1.npz
 
 # 10. PFSP 自对弈联赛训练（每轮：PFSP 权重 → MaskablePPO 混合对手 → 导出快照 → 入池）
+#     可加 --mirror-teams --mirror-prob 0.5 做镜像队 + 随机队混合训练
 python -m roco_rl.train_selfplay \
   --rounds 3 --steps 30000 --init-checkpoint checkpoints/ppo_v2.zip \
   --pool models/roco_policy_best.npz,models/roco_policy_team_best.npz \
-  --team-file models/team_best.json --mirror-teams \
-  --work-dir checkpoints/selfplay --champion-out models/roco_policy_selfplay.npz \
-  --report models/selfplay_report.json
+  --team-file models/team_best.json --mirror-teams --mirror-prob 0.5 --team-pool-size 32 \
+  --work-dir checkpoints/selfplay_mixed --champion-out models/roco_policy_mixed_best.npz \
+  --report models/selfplay_mixed_report.json --seed 7272
 
 # 9. 可选：启动 HTTP 推理服务，供外部适配器/客户端调用
 uv pip install -e ".[serve]"
@@ -260,6 +267,7 @@ models/
   roco_policy_best.npz 通用 PPO 策略（ensemble 成员）
   roco_policy_selfplay.npz PFSP 自对弈快照（ensemble 成员）
   roco_policy_randteam_best.npz 随机队伍池 PFSP 策略（泛化）
+  roco_policy_mixed_best.npz 混合镜像/随机队伍 PFSP 联赛冠军（部署推荐）
   roco_policy_team_best.npz 队伍专精蒸馏策略
   roco_value_v1.npz    可选价值网络（搜索叶评估）
   team_best.json       当前最佳排位队伍

@@ -355,3 +355,28 @@ expectimax，60 局，745 条决策样本，val accuracy 0.851）产出学生策
 0.719 vs `team_best` 0.781，是明显的验证集过拟合；之后把主赛 32 队、验证 64 局、
 复测 256 局后才得到上面的结论。`team_best` 仍作为对 RuleAgent 的默认队，
 `team_policy_pool_best` 作为对策略池/联赛向的备选。
+
+
+
+## 21. 混合队伍 PFSP（mirror_prob）与当前联赛冠军
+
+`RocoArenaEnv(..., mirror_prob=p)`：同时给出 `fixed_team_a/fixed_team_b` 时，每局以概率
+`p` 使用固定镜像队伍，否则双方从随机队伍池抽队。`train_selfplay.py --mirror-teams
+--mirror-prob 0.5` 即镜像队与随机队各半训练。
+
+运行（seed=7272，3 轮 × 30k steps，init=`checkpoints/selfplay/ppo_round2.zip`，
+池=best/selfplay/team_best/randteam，team_pool_size=32）产出
+`models/roco_policy_mixed_best.npz`（round2 快照，`models/selfplay_mixed_report.json`）：
+
+- 100 局固定 `team_best`：RandomAgent 99/100、RuleAgent 94/100（seed 777：96/100）；
+- 100 局随机队伍池 vs RuleAgent：68/100（seed 2026）、73/100（seed 777）；
+- 镜像队联赛 `models/league_report.json`（15 局/方向，seed=4040）Elo：
+  mixed 1628.78 > best+selfplay ensemble 1584.69 > selfplay 1504.11 >
+  randteam 1477.63 > best 1415.19 > team_best 1389.60；
+  mixed 对每个对手双向全胜 15/15；独立复测（seed 5050，20 局/方向）对 selfplay 与
+  best+selfplay ensemble 仍为双向 20/20。
+
+补充负结果（价值网络）：为 `randteam` 先验单独训练 value net（val acc 0.936，
+Brier 0.053）后，`greedy/expectimax` 用它在镜像队对 `selfplay` 仍 0/20。
+原因是「对手使用什么策略」不在可见状态里，价值叶只能在与训练分布一致的
+对局中校准；这解释了 §17 的失败，也说明学习价值叶暂不适合作为通用搜索替换。

@@ -72,6 +72,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--team-file", default="models/team_best.json")
     ap.add_argument("--mirror-teams", action="store_true",
                     help="give the opponent side the same team (mirror match)")
+    ap.add_argument("--mirror-prob", type=float, default=1.0,
+                    help="with --mirror-teams: probability of a mirror-team episode "
+                         "(1 - p uses the random team pool for both sides)")
     ap.add_argument("--team-pool-size", type=int, default=16)
     ap.add_argument("--pfsp-episodes", type=int, default=6)
     ap.add_argument("--eval-episodes", type=int, default=10)
@@ -111,13 +114,15 @@ def main(argv: list[str] | None = None) -> int:
     work.mkdir(parents=True, exist_ok=True)
     started = time.time()
 
-    def make_env(opponent: str, opponent_policy: str | None = None):
+    def make_env(opponent: str, opponent_policy: str | None = None,
+                 *, mirror_prob: float = 1.0):
         return RocoArenaEnv(
             opponent=opponent, opponent_policy=opponent_policy,
             seed=args.seed, team_pool_size=args.team_pool_size,
             db_path=args.db_path, reward_mode="shaped",
             fixed_team_a=team,
             fixed_team_b=team if args.mirror_teams else None,
+            mirror_prob=mirror_prob,
         )
 
     rounds: list[dict] = []
@@ -157,7 +162,10 @@ def main(argv: list[str] | None = None) -> int:
         pool_string = ",".join(expanded)
 
         # PPO 训练：mixture(random / rule / PFSP 池)。
-        base_env = make_env("mixture", pool_string)
+        base_env = make_env(
+            "mixture", pool_string,
+            mirror_prob=(args.mirror_prob if args.mirror_teams else 1.0),
+        )
         monitor = Monitor(ActionMasker(base_env, lambda e: e.action_masks()))
         try:
             if model is None:
@@ -242,6 +250,8 @@ def main(argv: list[str] | None = None) -> int:
     report = {
         "mode": "ranked-5001",
         "seed": args.seed,
+        "mirror_teams": bool(args.mirror_teams),
+        "mirror_prob": float(args.mirror_prob),
         "rounds": rounds,
         "league": league,
         "champion": champion,

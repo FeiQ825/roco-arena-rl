@@ -492,3 +492,25 @@ def test_team_selection_smoke(db_path, tmp_path):
     doc = json.loads(out.read_text(encoding="utf-8"))
     assert len(doc["best"]["team"]["members"]) == 6
     assert doc["ranking"]
+
+
+def test_env_mirror_prob_controls_fixed_team(db_path):
+    import json
+    team = json.loads((Path(__file__).resolve().parents[1] / "models" /
+                       "team_best.json").read_text(encoding="utf-8"))["best"]["team"]
+    env = RocoArenaEnv(
+        opponent="random", seed=93, team_pool_size=3, db_path=db_path,
+        reward_mode="sparse", fixed_team_a=team, fixed_team_b=team,
+        mirror_prob=0.0,
+    )
+    try:
+        first_names = []
+        for i in range(6):
+            env.reset(seed=9400 + i)
+            first_names.append(env.engine.state.sides["player"].team[0].name)
+        assert not all(n == team["members"][0]["name"] for n in first_names)
+        env.mirror_prob = 1.0
+        env.reset(seed=9400)
+        assert env.engine.state.sides["player"].team[0].name == team["members"][0]["name"]
+    finally:
+        env.close()

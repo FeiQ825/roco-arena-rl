@@ -50,6 +50,7 @@ class RocoArenaEnv(gym.Env):
         opponent_search_mode: str | None = None,
         fixed_team_a: dict[str, Any] | None = None,
         fixed_team_b: dict[str, Any] | None = None,
+        mirror_prob: float = 1.0,
         render_mode: str | None = None,
     ) -> None:
         super().__init__()
@@ -82,6 +83,13 @@ class RocoArenaEnv(gym.Env):
                                      if opponent_search_mode else None)
         self.fixed_team_a = fixed_team_a if isinstance(fixed_team_a, dict) else None
         self.fixed_team_b = fixed_team_b if isinstance(fixed_team_b, dict) else None
+        # With both fixed teams set, `mirror_prob` is the probability an episode
+        # uses the fixed pair; otherwise both sides draw random teams from the pool.
+        try:
+            mp = float(mirror_prob)
+        except (TypeError, ValueError):
+            mp = 1.0
+        self.mirror_prob = min(max(mp, 0.0), 1.0)
         self.render_mode = render_mode
 
         db = ensure_db(self.db_path)
@@ -230,13 +238,18 @@ class RocoArenaEnv(gym.Env):
         opts = options or {}
         team_a = opts.get("team_a") if isinstance(opts.get("team_a"), dict) else None
         team_b = opts.get("team_b") if isinstance(opts.get("team_b"), dict) else None
-        if team_a is None and self.fixed_team_a is not None:
-            team_a = self.fixed_team_a
-        if team_b is None and self.fixed_team_b is not None:
-            team_b = self.fixed_team_b
+        rng = random.Random(ep_seed)
+        use_fixed = True
+        if (self.fixed_team_a is not None and self.fixed_team_b is not None
+                and self.mirror_prob < 1.0):
+            use_fixed = rng.random() < self.mirror_prob
+        if use_fixed:
+            if team_a is None and self.fixed_team_a is not None:
+                team_a = self.fixed_team_a
+            if team_b is None and self.fixed_team_b is not None:
+                team_b = self.fixed_team_b
         if team_a is None or team_b is None:
             self._ensure_pool()
-            rng = random.Random(ep_seed)
             idx_a = rng.randrange(len(self._team_pool))
             idx_b = rng.randrange(len(self._team_pool))
             if len(self._team_pool) > 1 and idx_b == idx_a:

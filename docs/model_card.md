@@ -7,7 +7,8 @@
 - 依赖环境：`roco-arena` 官方解包表 + 本地 BattleEngine
 - 输入：`BattleObservation` 可见状态编码为 182 维浮点向量
 - 输出：28 维固定动作空间（技能/换人/蓄能/玩家魔法）
-- 部署权重（联赛冠军）：`models/roco_policy_best.npz,models/roco_policy_selfplay.npz`（ensemble）
+- 部署权重（联赛冠军）：`models/roco_policy_mixed_best.npz`（混合镜像/随机队 PFSP，Elo 1628.78）
+- 备选 ensemble：`models/roco_policy_best.npz,models/roco_policy_selfplay.npz`（Elo 1584.69）
 - 备选单模型：`models/roco_policy_team_best.npz`（固定队对 RuleAgent 最强）、
   `models/roco_policy_selfplay.npz`（PFSP 自对弈快照）
 - 配套队伍：`models/team_best.json`（对 RuleAgent 默认）；
@@ -30,7 +31,11 @@
 5. 随机队伍泛化策略：`models/roco_policy_randteam_best.npz`
    - 随机队伍池 PFSP 3 轮 × 30k steps（seed=6161）；固定 `team_best` 对 RuleAgent 95/100，
      随机队伍池对 RuleAgent 73–75/100，随机队伍联赛 Elo 第一（`models/selfplay_randteam_report.json`）
-6. 可选价值网络：`models/roco_value_v1.npz`
+6. 混合队伍 PFSP 冠军：`models/roco_policy_mixed_best.npz`
+   - `--mirror-teams --mirror-prob 0.5` 3 轮 × 30k steps（seed=7272）；镜像联赛 Elo 第一，
+     对 best/selfplay/team_best/randteam/best+selfplay ensemble 全胜；固定队对 RuleAgent 94/96，
+     随机队伍池对 RuleAgent 68–73（`models/selfplay_mixed_report.json`）
+7. 可选价值网络：`models/roco_value_v1.npz`
    - 可见状态 → P(win)；搜索叶评估用；`models/roco_value_v1.json` 记录指标
 
 ## 搜索增强
