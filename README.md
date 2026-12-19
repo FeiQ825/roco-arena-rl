@@ -185,6 +185,12 @@ models/
   roco_policy_v1.npz   BC 基线模型
 ```
 
+## 文档
+
+- [references.md](docs/references.md)：参考项目、论文与许可边界
+- [architecture.md](docs/architecture.md)：环境、动作、训练、搜索与推理接口
+- [model_card.md](docs/model_card.md)：模型来源、评测与限制
+
 ## 说明
 
 - 本项目只做**本地模拟训练**，不连接真实游戏客户端，不做屏幕操作或反作弊绕过。
