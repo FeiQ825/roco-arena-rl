@@ -1,0 +1,90 @@
+from __future__ import annotations
+
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+
+from roco_rl.env import RocoArenaEnv
+from roco_rl.features import ACTION_DIM, OBS_DIM, action_index, action_mask_and_map
+from roco_rl.policy import NumpyMLPPolicy, PolicyAgent
+
+
+def test_action_index_mapping():
+    def a(**kw):
+        return SimpleNamespace(**{
+            "kind": "gather", "move_slot": None, "switch_slot": None,
+            "item_id": None, "target": None, "magic_target": None, "choice": None,
+            **kw,
+        })
+    assert action_index(a(kind="move", move_slot=0)) == 0
+    assert action_index(a(kind="move", move_slot=3)) == 3
+    assert action_index(a(kind="move", move_slot=2, choice=0)) == 8
+    assert action_index(a(kind="move", move_slot=2, choice=1)) == 9
+    assert action_index(a(kind="switch", switch_slot=5)) == 17
+    assert action_index(a(kind="gather")) == 18
+    assert action_index(a(kind="flee")) == 19
+    assert action_index(a(kind="magic", magic_target=4)) == 24
+    assert action_index(a(kind="wait")) == 26
+    mask, mapping = action_mask_and_map([
+        a(kind="move", move_slot=1), a(kind="move", move_slot=1), a(kind="gather"),
+    ])
+    assert mask.shape == (ACTION_DIM,)
+    assert int(mask.sum()) == 2
+    assert set(mapping) == {1, 18}
+
+
+def test_ranked_env_rollout(db_path):
+    env = RocoArenaEnv(
+        opponent="random", seed=7, team_pool_size=4,
+        db_path=db_path, reward_mode="shaped", max_decisions=30,
+    )
+    try:
+        obs, info = env.reset(seed=7)
+        assert obs.shape == (OBS_DIM,)
+        assert env.mode == "5001"
+        mask = info["action_mask"]
+        assert mask.shape == (ACTION_DIM,) and mask.any()
+        for _ in range(8):
+            valid = np.flatnonzero(mask)
+            obs2, reward, terminated, truncated, info2 = env.step(int(valid[0]))
+            assert isinstance(reward, float)
+            if terminated or truncated:
+                assert obs2.shape == (OBS_DIM,)
+                break
+            mask = info2["action_mask"]
+            assert mask.shape == (ACTION_DIM,) and mask.any()
+            assert np.isfinite(obs2).all()
+    finally:
+        env.close()
+
+
+def test_policy_agent_loads_model_and_returns_legal_action(db_path):
+    model_path = Path(__file__).resolve().parents[1] / "models" / "roco_policy_v1.npz"
+    assert model_path.exists(), f"missing trained model: {model_path}"
+    policy = NumpyMLPPolicy.load(model_path)
+    assert policy.obs_dim == OBS_DIM
+    assert policy.action_dim == ACTION_DIM
+
+    env = RocoArenaEnv(
+        opponent="random", seed=11, team_pool_size=4,
+        db_path=db_path, reward_mode="sparse", max_decisions=20,
+    )
+    try:
+        env.reset(seed=11)
+        agent = PolicyAgent(model_path, deterministic=True, data=env.data)
+        from roco_arena.agents.base import AgentContext
+        ctx = AgentContext(seed=11, tools={"engine": env.engine, "data": env.data})
+        for _ in range(5):
+            raw = env.raw_observation()
+            if raw is None:
+                break
+            dec = agent.decide(raw, ctx)
+            assert dec.action in raw.legal_actions
+            idx = env.index_for_action(dec.action)
+            assert idx is not None
+            _, _, terminated, truncated, _ = env.step(int(idx))
+            if terminated or truncated:
+                break
+    finally:
+        env.close()

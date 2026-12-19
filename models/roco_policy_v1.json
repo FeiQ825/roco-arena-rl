@@ -1,0 +1,14 @@
+{
+  "model": "models/roco_policy_v1.npz",
+  "mode": "ranked-5001",
+  "obs_dim": 182,
+  "action_dim": 28,
+  "episodes": 300,
+  "samples": 9760,
+  "train_accuracy": 0.9984061930783242,
+  "val_accuracy": 0.9825819672131147,
+  "hidden": [
+    128,
+    64
+  ]
+}

@@ -1,0 +1,96 @@
+# 架构与实现
+
+## 目标
+
+只搭建**排位 PVP 模式 5001** 的本地训练闭环，产出一个可以脱离训练框架、直接推理的模型。
+不包含：
+
+- 非排位/PVE 模式
+- 真实游戏客户端控制
+- 视觉/OCR/ADB
+- 在线抓包/协议改写
+
+## 数据流
+
+```text
+roco-arena/data/game
+        │ 官方表 + 规则引擎
+        ▼
+TeamService.generate(seed, mode="5001")
+        │ 预生成排位队伍池
+        ▼
+BattleEngine(seed, pvp_config=config0_official)
+        │ reset()
+        ▼
+BattleObservation（可见状态）
+        │ encode_observation()
+        ▼
+obs vector (182 维) + action_mask (28 维)
+        │
+        ├── RuleAgent 专家 → BC 训练 → NumpyMLPPolicy(.npz)
+        └── 对手 RandomAgent/RuleAgent → step() → reward
+```
+
+## 环境接口
+
+`roco_rl.env.RocoArenaEnv`：
+
+- `observation_space = Box(shape=(182,), dtype=float32)`
+- `action_space = Discrete(28)`
+- `reset(seed)` 返回 `(obs, info)`；`info["action_mask"]` 是 28 维布尔数组
+- `step(action)` 返回 `(obs, reward, terminated, truncated, info)`
+- 对手在 `step` 内使用 `RuleAgent` 或 `RandomAgent`，玩家每回合只控制自己的动作
+- 所有对战固定为模式 `5001`、6v6、`config0_official`
+
+## 动作空间
+
+| 编号 | 动作 |
+|---:|---|
+| 0-3 | 技能槽 0-3 |
+| 4-11 | 技能槽 0-3 × 分支 0-1 |
+| 12-17 | 换人槽 0-5 |
+| 18 | gather（蓄能/等待） |
+| 19 | flee |
+| 20-25 | 玩家魔法目标 0-5 |
+| 26 | wait |
+| 27 | 保留 |
+
+环境只让模型选择 `info["action_mask"] == True` 的动作；训练数据的标签也经过 mask 过滤。
+
+## 观测编码
+
+`roco_rl.features.encode_observation` 只使用 `BattleObservation.state` 的可见信息：
+
+- 回合 / 双方剩余魔力 / 存活数 / 主动位次
+- 双方当前精灵 HP、能量、异常状态、能力等级、系别 one-hot
+- 双方当前四个技能槽的能耗、威力、先手、类别、克制倍率
+- 己方 6 只精灵的 HP/存活/主动/能量/系别摘要
+- 天气与场地规则
+
+对手后排保持 `BattleObservation` 的隐藏语义，不偷看暗牌。
+
+## 模型
+
+`roco_rl.policy.NumpyMLPPolicy`：
+
+- 输入标准化后的 182 维观测
+- MLP：`182 → 128 → 64 → 28`
+- 输出动作 logits，按 `action_mask` 屏蔽非法动作
+- 以 `.npz` 保存权重、均值、方差和 metadata
+- `PolicyAgent` 实现 `roco_arena.agents.base.BattleAgent` 协议，可直接放入 `run_battle`
+
+## 当前训练与评估
+
+- 训练：`Python -m roco_rl.train_bc` 从 RuleAgent 轨迹做行为克隆
+- 评估：`python -m roco_rl.evaluate` 对 RandomAgent / RuleAgent 统计胜率与回合数
+- 可选 PPO：`python -m roco_rl.train_ppo`（需要 `torch`、`stable-baselines3`、`sb3-contrib`）
+
+## 已知边界
+
+1. `roco-arena` 中标注 E3/E4 的规则是模拟器设计口径，不是官方服务器逐字复刻。
+2. 当前模型主要是 RuleAgent 的行为克隆，不是完整自对弈强 AI。
+3. 动作空间覆盖排位 PVP 当前合法动作；未来若出现新的装备/道具动作，需要扩展编号。
+4. 下一步建议：
+   - 安装可选依赖，用 `MaskablePPO` 从现有 `.npz` 策略/随机初始化继续训练
+   - 加入历史 checkpoint 对手池和 PFSP
+   - 用真实抓包回放做行为克隆和规则校准

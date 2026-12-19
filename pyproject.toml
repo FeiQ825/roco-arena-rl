@@ -1,0 +1,34 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "roco-arena-rl"
+version = "0.1.0"
+description = "Reinforcement learning / imitation learning environment and deployable policy for the Roco Arena simulator"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+  "gymnasium>=1.0",
+  "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+train = [
+  "torch>=2.3",
+  "stable-baselines3>=2.3",
+  "sb3-contrib>=2.3",
+]
+
+[project.scripts]
+roco-rl-train-bc = "roco_rl.train_bc:main"
+roco-rl-evaluate = "roco_rl.evaluate:main"
+roco-rl-train-ppo = "roco_rl.train_ppo:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/roco_rl"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
