@@ -49,6 +49,7 @@ export ROCO_ARENA_ROOT=/path/to/roco-arena   # 需要 roco-arena 的 data/ 和 c
 - **部署 + 搜索（对强对手更稳）**：同一 ensemble 开 `expectimax`
   （`models/deployment_eval_search_report.json`，50 局/seed × 2 seeds：Rule 96–98/100、
   mixture 98–100/100、策略 ensemble 对手 94–98/100；单局约 1.1–1.7 s）
+- **部署配置**：`models/deployment_profile.json`（ensemble 模型串、`team_best.json`、搜索参数）
 - **镜像同队联赛冠军**：`models/roco_policy_mixed_v2_best.npz`（第 2 代混合镜像/随机队伍 PFSP，
   `--mirror-prob 0.5`，seed 8383；`models/league_report.json` Elo 1648.62 第一；对 mixed_v1 /
   selfplay / best+selfplay ensemble 双向 20/20）
@@ -220,8 +221,9 @@ python -m roco_rl.train_selfplay \
 
 # 9. 可选：启动 HTTP 推理服务，供外部适配器/客户端调用
 uv pip install -e ".[serve]"
-python -m roco_rl.serve --model models/roco_policy_best.npz --port 8766
-# GET /health, POST /predict {state, legal_actions} -> action_index/action
+python -m roco_rl.serve --profile models/deployment_profile.json --port 8766
+# 或 --model models/roco_policy_best.npz（也支持逗号 ensemble）
+# GET /health（含 members / recommended_search）, POST /predict {state, legal_actions}
 
 # PPO 续训示例
 python -m roco_rl.train_ppo --resume checkpoints/ppo_v1.zip \

@@ -143,12 +143,18 @@ RuleAgent 19/20、RandomAgent 20/20，10 局对历史 policy 10/10（小样本�
 
 ## 9. HTTP 推理接口
 
-`python -m roco_rl.serve --model models/roco_policy_best.npz --port 8766`
+`python -m roco_rl.serve --profile models/deployment_profile.json --port 8766`
+（或 `--model a.npz,b.npz`，支持单模型与逗号分隔 ensemble）
 
-- `GET /health`：返回模型观测/动作维度和模式
+- `GET /health`：返回模型观测/动作维度、模式、`members`（ensemble 成员数）及 profile 里的
+  `recommended_search`
 - `POST /predict`：请求体 `{state, legal_actions}`，只使用可见 state 和当前合法动作，
   返回 `action_index` 与具体动作对象；默认屏蔽 `flee`
 - 不读取任何 engine 内部暗牌状态，便于后续由真实客户端/协议适配器填入可见 state
+- 搜索模式（`expectimax`）需要完整 BattleEngine 上下文，该无状态接口只做纯策略推理；
+  引擎内对局请用 `roco_rl.search.SearchAgent`
+- `models/deployment_profile.json`：部署配置（4 模型 ensemble、`team_best.json`、
+  推荐搜索参数），供 serve/外部适配器读取
 
 
 ## 10. 专家迭代（train_expert.py）

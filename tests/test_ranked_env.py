@@ -532,3 +532,37 @@ def test_deploy_eval_smoke(tmp_path, db_path):
     assert rc == 0
     doc = json.loads(out.read_text(encoding="utf-8"))
     assert "best" in doc["results"]
+
+
+def test_serve_profile_ensemble_health_and_predict():
+    from roco_rl.serve import create_app
+    profile = Path(__file__).resolve().parents[1] / "models" / "deployment_profile.json"
+    app = create_app(profile_path=profile)
+    health = next(r for r in app.routes if getattr(r, "path", None) == "/health").endpoint()
+    assert health["members"] == 4
+    assert health["recommended_search"]["mode"] == "expectimax"
+    route = next(r for r in app.routes if getattr(r, "path", None) == "/predict")
+    state = {
+        "turn": 1, "field": {}, "you": "player",
+        "sides": {
+            "player": {"available_hp": 4, "active_index": 0, "alive_count": 1,
+                       "team": [{"hp": 100, "max_hp": 100, "energy": 10,
+                                 "elements": ["普通"], "statuses": {}, "stages": {},
+                                 "moves": [{"slot": 0, "move_id": "7020360",
+                                            "element": "普通", "category": "physical",
+                                            "energy_cost": 1, "priority": 0,
+                                            "power_params": [60]}]}]},
+            "opponent": {"available_hp": 4, "active_index": 0, "alive_count": 1,
+                         "team": [{"hp": 100, "max_hp": 100, "energy": 10,
+                                   "elements": ["普通"], "statuses": {}, "stages": {},
+                                   "moves": [{"slot": 0, "move_id": "7020360",
+                                              "element": "普通", "category": "physical",
+                                              "energy_cost": 1, "priority": 0,
+                                              "power_params": [60]}]}]},
+        },
+    }
+    out = route.endpoint({"state": state, "legal_actions": [
+        {"kind": "move", "move_slot": 0}, {"kind": "gather"}, {"kind": "flee"},
+    ]})
+    assert out["action_index"] in (0, 18)
+    assert out["action"] is not None

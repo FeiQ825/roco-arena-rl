@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "mode": "ranked-5001",
+  "model": "models/roco_policy_mixed_v2_best.npz,models/roco_policy_randteam_best.npz,models/roco_policy_best.npz,models/roco_policy_team_best.npz",
+  "team_file": "models/team_best.json",
+  "search": {
+    "mode": "expectimax",
+    "top_k_player": 8,
+    "top_k_opponent": 3,
+    "value_model": null
+  },
+  "fallback": {
+    "model": "models/roco_policy_mixed_v2_best.npz",
+    "note": "mirror-team league champion (Elo 1648.62)"
+  },
+  "evidence": {
+    "deployment_eval_report": "models/deployment_eval_report.json",
+    "deployment_eval_search_report": "models/deployment_eval_search_report.json",
+    "league_report": "models/league_report.json"
+  },
+  "note": "simulator-only evidence; real-client adapter and human-ladder validation are still pending"
+}
