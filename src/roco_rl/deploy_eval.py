@@ -41,6 +41,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--team-file", default="models/team_best.json")
     ap.add_argument("--pool", default=DEFAULT_POOL)
     ap.add_argument("--team-pool-size", type=int, default=32)
+    ap.add_argument("--search-mode", default=None,
+                    help="optional search mode for the player (e.g. expectimax)")
     ap.add_argument("--db-path", default=None)
     ap.add_argument("--out", default="models/deployment_eval_report.json")
     args = ap.parse_args(argv)
@@ -65,7 +67,8 @@ def main(argv: list[str] | None = None) -> int:
             for opp in opponents:
                 for seed in seeds:
                     r = run_eval(env, pol, opponent=opp, episodes=args.episodes,
-                                 seed=seed, team_file=args.team_file)
+                                 seed=seed, team_file=args.team_file,
+                                 search_mode=args.search_mode)
                     row[f"{opp}@{seed}"] = r["win_rate"]
             results[name] = row
             print(name, row)
@@ -76,6 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         "protocol": ("player uses fixed team file; opponent team drawn from env random "
                      f"team pool (size {args.team_pool_size}); {args.episodes} episodes per cell"),
         "team_file": args.team_file,
+        "search_mode": args.search_mode,
         "opponent_pool": args.pool,
         "opponents": opponents,
         "seeds": seeds,

@@ -427,3 +427,25 @@ randteam/mixed_v1，seed=8383，3 轮 × 30k steps →
 （rule 0.87 vs 1.00、mixture 0.88 vs 0.95、policy 0.82 vs 0.87），维持 `team_best` 默认。
 另：`randteam_v2` PFSP（seed 9494）在随机队伍池对 RuleAgent 三个 seed 平均 0.683，
 低于 `randteam` 0.707 / `best` 0.700，未晋级（报告在 `checkpoints/experiments/`）。
+
+
+
+## 24. 部署口径 + expectimax 搜索
+
+对 §23 的部署口径（固定 `team_best`、对手队伍从随机池抽）给 4 模型 ensemble
+叠加 `expectimax` 搜索（`search_mode="expectimax"`，玩家先验=该 ensemble，
+对手模型=同一 ensemble 的对手视角概率 top-3）：
+
+`models/deployment_eval_search_report.json`（50 局/格，seeds 2026 & 777）：
+
+| 对手 | 无搜索（100 局/格） | + expectimax（50 局/格） |
+|---|---:|---:|
+| RuleAgent | 1.00 / 0.99 | 0.96 / 0.98 |
+| mixture（rule/random/策略池） | 0.95 / 0.93 | 1.00 / 0.98 |
+| 4 模型策略 ensemble | 0.87 / 0.87 | 0.98 / 0.94 |
+
+- 搜索把最强对手（策略 ensemble）从 0.87 提升到约 0.96，mixture 从 0.94 提升到 0.99；
+  对 RuleAgent 略降（0.995 → 0.97）。
+- 代价：单局约 1.1–1.7 s（无搜索约 0.03 s）；单决策约 0.1 s 量级。
+- 结论：部署建议开 `expectimax`（用 `SearchAgent` 或 `evaluate --search`），
+  追求极低延迟时再用无搜索 ensemble。

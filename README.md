@@ -46,6 +46,9 @@ export ROCO_ARENA_ROOT=/path/to/roco-arena   # 需要 roco-arena 的 data/ 和 c
   `models/roco_policy_mixed_v2_best.npz,models/roco_policy_randteam_best.npz,models/roco_policy_best.npz,models/roco_policy_team_best.npz`
   （`models/deployment_eval_report.json`：对 Rule 99–100/100、Random 98–99/100、
   mixture 93–95/100、4 模型策略 ensemble 对手 87/100）
+- **部署 + 搜索（对强对手更稳）**：同一 ensemble 开 `expectimax`
+  （`models/deployment_eval_search_report.json`，50 局/seed × 2 seeds：Rule 96–98/100、
+  mixture 98–100/100、策略 ensemble 对手 94–98/100；单局约 1.1–1.7 s）
 - **镜像同队联赛冠军**：`models/roco_policy_mixed_v2_best.npz`（第 2 代混合镜像/随机队伍 PFSP，
   `--mirror-prob 0.5`，seed 8383；`models/league_report.json` Elo 1648.62 第一；对 mixed_v1 /
   selfplay / best+selfplay ensemble 双向 20/20）
@@ -200,6 +203,11 @@ python -m roco_rl.evaluate --model models/roco_policy_best.npz,models/roco_polic
 # 9e. 部署口径评测（玩家固定 team_best；对手队伍从随机池抽；rule/random/mixture/policy）
 python -m roco_rl.deploy_eval --episodes 100 --seeds 2026,777 \
   --team-file models/team_best.json --out models/deployment_eval_report.json
+
+# 9f. 部署口径 + expectimax 搜索（较慢：单局约 1.1–1.7 s）
+python -m roco_rl.deploy_eval --episodes 50 --seeds 2026,777 \
+  --opponents rule,mixture,policy --search-mode expectimax \
+  --team-file models/team_best.json --out models/deployment_eval_search_report.json
 
 # 10. PFSP 自对弈联赛训练（每轮：PFSP 权重 → MaskablePPO 混合对手 → 导出快照 → 入池）
 #     可加 --mirror-teams --mirror-prob 0.5 做镜像队 + 随机队混合训练

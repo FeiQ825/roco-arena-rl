@@ -1,0 +1,29 @@
+{
+  "mode": "ranked-5001",
+  "protocol": "player uses fixed team file; opponent team drawn from env random team pool (size 32); 50 episodes per cell",
+  "team_file": "models/team_best.json",
+  "search_mode": "expectimax",
+  "opponent_pool": "models/roco_policy_best.npz,models/roco_policy_selfplay.npz,models/roco_policy_team_best.npz,models/roco_policy_randteam_best.npz",
+  "opponents": [
+    "rule",
+    "mixture",
+    "policy"
+  ],
+  "seeds": [
+    2026,
+    777
+  ],
+  "models": {
+    "ens4_v2_rand_best_team": "models/roco_policy_mixed_v2_best.npz,models/roco_policy_randteam_best.npz,models/roco_policy_best.npz,models/roco_policy_team_best.npz"
+  },
+  "results": {
+    "ens4_v2_rand_best_team": {
+      "rule@2026": 0.96,
+      "rule@777": 0.98,
+      "mixture@2026": 1.0,
+      "mixture@777": 0.98,
+      "policy@2026": 0.98,
+      "policy@777": 0.94
+    }
+  }
+}

@@ -10,6 +10,8 @@
 - 部署推荐（固定 `team_best`、对手队伍多样）：4 模型 ensemble
   `models/roco_policy_mixed_v2_best.npz,models/roco_policy_randteam_best.npz,models/roco_policy_best.npz,models/roco_policy_team_best.npz`
   （`models/deployment_eval_report.json`：rule 99–100、random 98–99、mixture 93–95、policy ensemble 87）
+- 部署 + `expectimax` 搜索（`models/deployment_eval_search_report.json`，50 局/seed × 2）：
+  rule 96–98、mixture 98–100、policy ensemble 94–98；单局约 1.1–1.7 s
 - 镜像同队联赛冠军：`models/roco_policy_mixed_v2_best.npz`（Elo 1648.62）
 - 上一代混合：`models/roco_policy_mixed_best.npz`（Elo 1600.79）
 - 备选 ensemble：`models/roco_policy_best.npz,models/roco_policy_selfplay.npz`（Elo 1552.02）
