@@ -48,8 +48,8 @@ export ROCO_ARENA_ROOT=/path/to/roco-arena   # 需要 roco-arena 的 data/ 和 c
 | `roco_policy_best` + `team_best` | RandomAgent | 100/100 |
 | `roco_policy_best` + `team_best` | RuleAgent | 91/100 |
 | `roco_policy_best`（随机队伍池） | RuleAgent | 77/100 |
-| `roco_policy_best` + `team_best` + 1 步搜索 | RandomAgent | 98/100 |
-| `roco_policy_best` + `team_best` + 1 步搜索 | RuleAgent | 100/100 |
+| `roco_policy_best` + `team_best` + 隐藏信息安全 1 步搜索 | RandomAgent | 50/50 |
+| `roco_policy_best` + `team_best` + 隐藏信息安全 1 步搜索 | RuleAgent | 50/50 |
 
 这些数字是**模拟器内部评测**，不等于真实游戏天梯/人类实测；真实迁移还需要协议/画面适配
 和用真实对局校准 `roco-arena` 中 E3/E4 规则。详细参考与许可边界见

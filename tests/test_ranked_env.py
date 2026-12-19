@@ -167,3 +167,24 @@ def test_mixture_opponent_supports_policy_pool(db_path):
         assert isinstance(env._opponent, (RandomAgent, RuleAgent, PolicyAgent))
     finally:
         env.close()
+
+
+def test_search_score_does_not_read_hidden_opponent_bench(db_path):
+    from roco_rl.search import _score_state
+    env = RocoArenaEnv(
+        opponent="rule", seed=31, team_pool_size=2,
+        db_path=db_path, reward_mode="sparse",
+    )
+    try:
+        env.reset(seed=31)
+        state = env.engine.state
+        before = _score_state(state)
+        # 修改对手后排（非当前）HP，不改变可见 active/available_hp/alive_count
+        opp = state.sides["opponent"]
+        bench = [c for i, c in enumerate(opp.team) if i != opp.active_index and c.is_alive()]
+        if bench:
+            bench[0].hp = max(1, bench[0].hp // 2)
+        after = _score_state(state)
+        assert abs(before - after) < 1e-6
+    finally:
+        env.close()

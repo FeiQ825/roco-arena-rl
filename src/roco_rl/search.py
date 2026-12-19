@@ -30,13 +30,19 @@ def _score_state(state: Any) -> float:
         return 0.0
     my = state.sides["player"]
     opp = state.sides["opponent"]
+    # 玩家侧全队可见；对手侧只使用 BattleObservation 可见的当前精灵 HP/能量、
+    # alive_count 与 available_hp，不把对手后排 HP 计入评分（避免隐藏信息泄漏）。
+    my_ratio = _hp_ratio(my)
+    opp_active = opp.active
+    opp_ratio = ((max(0.0, float(opp_active.hp)) / max(1.0, float(opp_active.max_hp)))
+                 if opp_active is not None else 0.0)
+    my_energy = sum(int(c.energy) for c in my.team)
+    opp_energy = int(opp_active.energy) if opp_active is not None else 0
     return (
         60.0 * (int(my.available_hp) - int(opp.available_hp))
-        + 40.0 * (_hp_ratio(my) - _hp_ratio(opp))
+        + 40.0 * (my_ratio - opp_ratio)
         + 12.0 * (my.alive_count() - opp.alive_count())
-        + 0.5 * (
-            sum(int(c.energy) for c in my.team) - sum(int(c.energy) for c in opp.team)
-        )
+        + 0.5 * (my_energy - opp_energy)
     )
 
 
