@@ -115,6 +115,11 @@ class RocoArenaEnv(gym.Env):
         """MaskablePPO/ActionMasker 约定的动作 mask 接口。"""
         return self._last_mask.copy()
 
+    @property
+    def legal_action_map(self) -> dict[int, Any]:
+        """当前固定动作编号 → 引擎 Action（只读副本）。"""
+        return dict(self._last_map)
+
     def raw_observation(self):
         """当前 BattleObservation（供 RuleAgent 专家/调试使用）。"""
         return self._last_battle_obs

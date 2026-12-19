@@ -35,6 +35,18 @@
         "games": 100,
         "win_rate": 0.77
       }
+    },
+    "with_team_best_and_one_ply_search": {
+      "vs_random": {
+        "wins": 98,
+        "games": 100,
+        "win_rate": 0.98
+      },
+      "vs_rule": {
+        "wins": 100,
+        "games": 100,
+        "win_rate": 1.0
+      }
     }
   },
   "note": "simulator-only evaluation; not a real-ladder/human result. E3/E4 rules in roco-arena need capture calibration before live use."

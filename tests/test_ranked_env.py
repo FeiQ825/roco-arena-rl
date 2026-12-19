@@ -130,3 +130,23 @@ def test_fixed_team_file_is_used_by_env(db_path):
         assert env.engine.state.sides["player"].team[0].name == team["members"][0].get("name")
     finally:
         env.close()
+
+
+def test_search_action_returns_masked_action(db_path):
+    from roco_rl.policy import NumpyMLPPolicy
+    from roco_rl.search import search_action
+    model_path = Path(__file__).resolve().parents[1] / "models" / "roco_policy_best.npz"
+    policy = NumpyMLPPolicy.load(model_path)
+    env = RocoArenaEnv(
+        opponent="rule", seed=19, team_pool_size=2,
+        db_path=db_path, reward_mode="sparse", max_decisions=8,
+    )
+    try:
+        env.reset(seed=19)
+        mask = env.current_action_mask
+        idx = search_action(env, policy, seed=19)
+        assert 0 <= idx < ACTION_DIM
+        assert bool(mask[idx])
+        assert idx != 19
+    finally:
+        env.close()

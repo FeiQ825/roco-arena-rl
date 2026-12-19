@@ -106,3 +106,22 @@ obs vector (182 维) + action_mask (28 维)
   训练完成后自动把 SB3 策略网络导出为 `NumpyMLPPolicy` `.npz`，脱离 torch/SB3 推理。
 - 对手可切换为 `random`、`rule` 或一个已导出的 `.npz` 策略（`--opponent policy`）。
 - 环境始终屏蔽主动逃跑（可用 `allow_flee=True` 恢复），避免策略学到无意义投降。
+
+
+## 7. 1 步搜索（search.py）
+
+`roco_rl.search.search_action` 对当前合法动作逐个执行：
+
+1. `BattleState.clone()` 克隆可见状态
+2. 新建 `BattleEngine`，用 `RuleAgent` 预测对手一次动作
+3. 执行双方动作并评估结果：
+   - 终局胜负 ±1000
+   - 剩余生命格差
+   - 全队 HP 比例差
+   - 存活数差
+   - 全队能量差
+4. 加少量策略先验 log-prob，选最高分动作
+
+它不偷看对手后排，是 E3 工程搜索，用于后期接近 AlphaZero 的推理增强。
+当前 100 局评测：`team_best + best model + search` 对 RuleAgent 100/100，
+对 RandomAgent 98/100（模拟器内部结果）。

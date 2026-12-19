@@ -48,6 +48,8 @@ export ROCO_ARENA_ROOT=/path/to/roco-arena   # 需要 roco-arena 的 data/ 和 c
 | `roco_policy_best` + `team_best` | RandomAgent | 100/100 |
 | `roco_policy_best` + `team_best` | RuleAgent | 91/100 |
 | `roco_policy_best`（随机队伍池） | RuleAgent | 77/100 |
+| `roco_policy_best` + `team_best` + 1 步搜索 | RandomAgent | 98/100 |
+| `roco_policy_best` + `team_best` + 1 步搜索 | RuleAgent | 100/100 |
 
 这些数字是**模拟器内部评测**，不等于真实游戏天梯/人类实测；真实迁移还需要协议/画面适配
 和用真实对局校准 `roco-arena` 中 E3/E4 规则。详细参考与许可边界见
@@ -81,6 +83,12 @@ python -m roco_rl.evaluate \
   --model models/roco_policy_best.npz \
   --team-file models/team_best.json \
   --opponent rule --episodes 100
+
+# 6. 可选：1 步确定性搜索（AlphaZero-style search lite）
+python -m roco_rl.evaluate \
+  --model models/roco_policy_best.npz \
+  --team-file models/team_best.json \
+  --opponent rule --episodes 100 --search
 
 # PPO 续训示例
 python -m roco_rl.train_ppo --resume checkpoints/ppo_v1.zip \
@@ -134,6 +142,7 @@ src/roco_rl/
   train_bc.py   行为克隆训练 + 导出 .npz
   evaluate.py   对 Random / Rule / Policy 基线评估（支持固定队伍）
   team.py       排位队伍模拟选择
+  search.py     1 步确定性 lookahead（克隆 BattleState + RuleAgent 对手预测）
   train_ppo.py  可选 MaskablePPO 训练入口（支持续训/导出 .npz）
 docs/
   references.md 参考项目与论文笔记
