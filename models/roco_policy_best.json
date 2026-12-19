@@ -43,11 +43,11 @@
         "win_rate": 1.0
       },
       "vs_rule": {
-        "wins": 50,
+        "wins": 48,
         "games": 50,
-        "win_rate": 1.0
+        "win_rate": 0.96
       },
-      "note": "hidden-information-safe score: opponent bench HP/energy is not read"
+      "note": "visible-only opponent predictor; hidden opponent bench HP/energy/moves not read"
     }
   },
   "note": "simulator-only evaluation; not a real-ladder/human result. E3/E4 rules in roco-arena need capture calibration before live use."

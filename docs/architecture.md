@@ -123,7 +123,8 @@ obs vector (182 维) + action_mask (28 维)
    - 全队能量差
 4. 加少量策略先验 log-prob，选最高分动作
 
-它不读取对手后排 HP/能量（评分只使用当前可见的对手 active、available_hp、
-alive_count），是 E3 工程搜索，用于后期接近 AlphaZero 的推理增强。
-当前 50 局评测：`team_best + best model + hidden-safe search` 对 RuleAgent 50/50、
-对 RandomAgent 50/50（模拟器内部结果；对手预测仍使用 RuleAgent，真实对手需替换为 belief 模型）。
+它不读取对手后排 HP/能量/技能：评分只使用当前可见的对手 active、available_hp、
+alive_count，对手动作预测使用当前可见的对手 active 技能（greedy type/power），不把
+对手后排暗牌送入 RuleAgent。是 E3 工程搜索，用于后期接近 AlphaZero 的推理增强。
+当前 50 局评测：`team_best + best model + visible-only search` 对 RuleAgent 48/50、
+对 RandomAgent 50/50（模拟器内部结果；真实对手仍需 belief 模型）。

@@ -46,12 +46,45 @@ def _score_state(state: Any) -> float:
     )
 
 
+def _visible_opponent_action(engine, data) -> Any:
+    """Predict opponent action using only its active visible state.
+
+    Deliberately does NOT instantiate RuleAgent against full engine state,
+    because RuleAgent's own bench is hidden from the player's perspective.
+    """
+    legal = engine.legal_actions("opponent")
+    if not legal:
+        return None
+    moves = [a for a in legal if getattr(a, "kind", "") == "move"]
+    if not moves:
+        for a in legal:
+            if getattr(a, "kind", "") in ("gather", "switch", "wait"):
+                return a
+        return legal[0]
+    active = engine.state.sides["opponent"].active
+    my_active = engine.state.sides["player"].active
+    enemy_elems = list(getattr(my_active, "elements", []) or [])
+    best = moves[0]
+    best_score = (-1, -1.0)
+    for a in moves:
+        slot_index = getattr(a, "move_slot", 0) or 0
+        slot = next((s for s in active.move_slots if s.slot_index == slot_index), None)
+        if slot is None:
+            continue
+        try:
+            mult = float(data.type_chart.multiplier(slot.move.element, enemy_elems))
+        except Exception:
+            mult = 1.0
+        power = float((slot.move.power_params or [0])[0] or 0)
+        score = (int(mult > 1.0), power * mult)
+        if score > best_score:
+            best_score = score
+            best = a
+    return best
+
+
 def search_action(env, policy=None, *, seed: int = 0) -> int:
-    """Choose a fixed action index by one-ply lookahead."""
-    from roco_arena.agents.base import AgentContext
-    from roco_arena.agents.bridge import observation_from_state, to_engine_action
-    from roco_arena.agents.rule_agent import RuleAgent
-    from roco_arena.config import ROOT
+    """Choose a fixed action index by one-ply hidden-information-safe lookahead."""
     from roco_arena.engine.turn import BattleEngine
 
     mask = env.current_action_mask
@@ -60,8 +93,6 @@ def search_action(env, policy=None, *, seed: int = 0) -> int:
         return int(np.flatnonzero(mask)[0]) if mask.any() else 0
     base_state = env.engine.state
     actions = dict(env._last_map)
-    opp_agent = RuleAgent("opponent", seed=seed + 1,
-                          weights_path=ROOT / "configs" / "rules.yaml")
     vec = encode_observation(env.raw_observation(), env.data)
     prior = None
     if policy is not None:
@@ -78,17 +109,10 @@ def search_action(env, policy=None, *, seed: int = 0) -> int:
         s2 = base_state.clone()
         e2 = BattleEngine(s2, env.data, seed=base_state.seed,
                           pvp_config=env.pvp_config)
-        legal_o = e2.legal_actions("opponent")
-        if not legal_o:
+        opp_action = _visible_opponent_action(e2, env.data)
+        if opp_action is None:
             score = _score_state(s2)
         else:
-            obs_o = observation_from_state(s2, "opponent", legal_o)
-            dec = opp_agent.decide(obs_o, AgentContext(
-                seed=seed, tools={"engine": e2, "data": env.data}))
-            try:
-                opp_action = to_engine_action(dec, legal_o)
-            except Exception:
-                opp_action = legal_o[0]
             try:
                 e2.step(player_action, opp_action)
                 score = _score_state(s2)
