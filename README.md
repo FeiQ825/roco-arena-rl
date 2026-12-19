@@ -34,29 +34,64 @@ uv pip install "roco-arena @ git+https://github.com/FeiQ825/roco-arena.git@main"
 export ROCO_ARENA_ROOT=/path/to/roco-arena   # 需要 roco-arena 的 data/ 和 configs/
 ```
 
-## 快速开始：训练并导出一个可运行模型
+## 当前最佳模型与队伍
+
+- 策略模型：`models/roco_policy_best.npz`（MaskablePPO 策略导出，纯 NumPy 可推理）
+- 队伍：`models/team_best.json`（在排位 5001 候选队伍中通过模拟筛选）
+- 参考基线：`models/roco_policy_v1.npz`（RuleAgent 行为克隆）
+- 训练/评测均只使用排位模式 `5001`，评测对手来自本地 `roco-arena` 模拟器。
+
+本地评测结果（100 局，seed=2026，模拟器内部口径）：
+
+| 组合 | 对手 | 胜率 |
+|---|---|---:|
+| `roco_policy_best` + `team_best` | RandomAgent | 100/100 |
+| `roco_policy_best` + `team_best` | RuleAgent | 91/100 |
+| `roco_policy_best`（随机队伍池） | RuleAgent | 77/100 |
+
+这些数字是**模拟器内部评测**，不等于真实游戏天梯/人类实测；真实迁移还需要协议/画面适配
+和用真实对局校准 `roco-arena` 中 E3/E4 规则。详细参考与许可边界见
+[`docs/references.md`](docs/references.md)。
+
+## 快速开始：训练、选队、评估
 
 ```bash
-# 1. 行为克隆训练（纯 NumPy，无需 torch）
+# 1. 可选：安装 PPO 依赖
+uv pip install -e ".[train]"
+
+# 2. 从 RuleAgent 行为克隆（无需 torch）
 python -m roco_rl.train_bc \
-  --episodes 120 \
-  --epochs 25 \
-  --out models/roco_policy_v1.npz
+  --episodes 300 --epochs 30 \
+  --out models/bc_policy.npz
 
-# 2. 评估
+# 3. 选排位队伍（模拟候选队伍，选最优）
+python -m roco_rl.team \
+  --candidates 24 --opponents 8 \
+  --player rule --seed 2026 \
+  --out models/team_best.json
+
+# 4. MaskablePPO 训练（可续训；每个 checkpoint 自动导出 .npz）
+python -m roco_rl.train_ppo \
+  --steps 100000 --opponent rule \
+  --out checkpoints/ppo_v2.zip \
+  --export-out models/roco_policy_best.npz
+
+# 5. 评估：固定队伍 + 指定对手
 python -m roco_rl.evaluate \
-  --model models/roco_policy_v1.npz \
-  --episodes 30 \
-  --opponent random
+  --model models/roco_policy_best.npz \
+  --team-file models/team_best.json \
+  --opponent rule --episodes 100
 
-# 3. 以后安装可选 PPO 依赖后，可继续做 MaskablePPO 自对弈
-# uv pip install -e ".[train]"
-# python -m roco_rl.train_ppo --steps 50000 --out checkpoints/ppo_v1.zip
+# PPO 续训示例
+python -m roco_rl.train_ppo --resume checkpoints/ppo_v1.zip \
+  --steps 100000 --opponent policy \
+  --opponent-policy models/roco_policy_best.npz \
+  --out checkpoints/ppo_v3.zip
 ```
 
 模型是 `.npz` 权重 + 固定 observation/action schema，不依赖训练框架即可被
-`roco_rl.policy.PolicyAgent` 加载；它实现了 `roco_arena.agents.base.BattleAgent` 协议，
-可以直接传给 `roco-arena` 的 `run_battle` / `BattleService`（通过适配器）。
+`roco_rl.policy.PolicyAgent` 加载；它实现 `roco_arena.agents.base.BattleAgent` 协议，
+可传给 `roco-arena` 的 `run_battle`（需通过队伍/规则适配器接入真实对局循环）。
 
 ## 动作空间
 
@@ -97,16 +132,21 @@ src/roco_rl/
   features.py   可见状态编码 + 固定动作映射
   policy.py     NumPy MLP 策略 + BattleAgent 适配
   train_bc.py   行为克隆训练 + 导出 .npz
-  evaluate.py   对 Random / Rule 基线评估
-  train_ppo.py  可选 MaskablePPO 训练入口
+  evaluate.py   对 Random / Rule / Policy 基线评估（支持固定队伍）
+  team.py       排位队伍模拟选择
+  train_ppo.py  可选 MaskablePPO 训练入口（支持续训/导出 .npz）
 docs/
   references.md 参考项目与论文笔记
   architecture.md 架构与后续路线
 models/
-  roco_policy_v1.npz 已训练的可部署模型
+  roco_policy_best.npz 当前最佳可部署模型
+  team_best.json       当前最佳排位队伍
+  roco_policy_v1.npz   BC 基线模型
 ```
 
 ## 说明
 
 - 本项目只做**本地模拟训练**，不连接真实游戏客户端，不做屏幕操作或反作弊绕过。
 - `roco-arena` 中标注 E3/E4 的规则仍是设计口径；训练数据来自模拟器，真实 PVP 迁移前应继续用抓包校准。
+- 参考视频：[我训练了个 AI 打洛克王国 PVP，它能打赢大师吗？](https://www.bilibili.com/video/BV1s23S65EeV/)
+- 参考平台/对手：[Loy Showdown](https://loyshowdown.com/zh/)（仅作参考和对手概念；其源码/数据许可不允许复制或用于训练，本项目未使用其数据/代码）

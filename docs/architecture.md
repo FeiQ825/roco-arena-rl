@@ -81,9 +81,11 @@ obs vector (182 维) + action_mask (28 维)
 
 ## 当前训练与评估
 
-- 训练：`Python -m roco_rl.train_bc` 从 RuleAgent 轨迹做行为克隆
-- 评估：`python -m roco_rl.evaluate` 对 RandomAgent / RuleAgent 统计胜率与回合数
-- 可选 PPO：`python -m roco_rl.train_ppo`（需要 `torch`、`stable-baselines3`、`sb3-contrib`）
+- 训练：`python -m roco_rl.train_bc` 从 RuleAgent 轨迹做行为克隆
+- 评估：`python -m roco_rl.evaluate` 对 RandomAgent / RuleAgent / 指定 `.npz` 策略统计胜率与回合数
+- 队伍选择：`python -m roco_rl.team` 从官方合法生成器中抽样候选队伍，与对手池模拟后保存最佳队伍
+- PPO：`python -m roco_rl.train_ppo`（需要 `torch`、`stable-baselines3`、`sb3-contrib`），
+  支持 `--resume`、`--team-file`、`--opponent policy --opponent-policy ...` 和 `.npz` 导出
 
 ## 已知边界
 
@@ -94,3 +96,13 @@ obs vector (182 维) + action_mask (28 维)
    - 安装可选依赖，用 `MaskablePPO` 从现有 `.npz` 策略/随机初始化继续训练
    - 加入历史 checkpoint 对手池和 PFSP
    - 用真实抓包回放做行为克隆和规则校准
+
+
+## 6. 排位队伍选择与 PPO
+
+- `python -m roco_rl.team`：从 `TeamService.generate(mode="5001")` 生成候选队伍，
+  对固定对手池模拟，输出 `models/team_v1.json`（最佳队伍与排名）。
+- `python -m roco_rl.train_ppo`：可选 `MaskablePPO` 训练（需要 `.[train]` 依赖），
+  训练完成后自动把 SB3 策略网络导出为 `NumpyMLPPolicy` `.npz`，脱离 torch/SB3 推理。
+- 对手可切换为 `random`、`rule` 或一个已导出的 `.npz` 策略（`--opponent policy`）。
+- 环境始终屏蔽主动逃跑（可用 `allow_flee=True` 恢复），避免策略学到无意义投降。

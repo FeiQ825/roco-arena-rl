@@ -39,6 +39,7 @@ class NumpyMLPPolicy:
         obs_mean: np.ndarray | None = None,
         obs_std: np.ndarray | None = None,
         metadata: dict[str, Any] | None = None,
+        activation: str = "relu",
     ) -> None:
         self.w1 = np.asarray(w1, dtype=np.float32)
         self.b1 = np.asarray(b1, dtype=np.float32)
@@ -56,6 +57,14 @@ class NumpyMLPPolicy:
         self.obs_std = np.asarray(obs_std, dtype=np.float32)
         self.obs_std = np.where(np.abs(self.obs_std) < 1e-6, 1.0, self.obs_std)
         self.metadata = dict(metadata or {})
+        self.activation = str(activation or metadata.get("activation") or "relu").lower()
+        if self.activation not in ("relu", "tanh"):
+            raise ValueError(f"unsupported activation: {self.activation}")
+
+    def _activate(self, x: np.ndarray) -> np.ndarray:
+        if self.activation == "tanh":
+            return np.tanh(x)
+        return np.maximum(x, 0.0)
 
     @classmethod
     def load(cls, path: str | Path) -> "NumpyMLPPolicy":
@@ -74,13 +83,14 @@ class NumpyMLPPolicy:
                 obs_mean=z["obs_mean"] if "obs_mean" in z else None,
                 obs_std=z["obs_std"] if "obs_std" in z else None,
                 metadata=meta,
+                activation=meta.get("activation", "relu"),
             )
 
     def save(self, path: str | Path, extra: dict[str, Any] | None = None) -> Path:
         import json
         p = Path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
-        meta = {**self.metadata, **(extra or {})}
+        meta = {"activation": self.activation, **self.metadata, **(extra or {})}
         np.savez_compressed(
             p,
             w1=self.w1, b1=self.b1,
@@ -96,8 +106,8 @@ class NumpyMLPPolicy:
         if x.shape[0] != self.obs_dim:
             raise ValueError(f"observation dim {x.shape[0]} != model {self.obs_dim}")
         x = (x - self.obs_mean) / self.obs_std
-        h1 = _relu(x @ self.w1 + self.b1)
-        h2 = _relu(h1 @ self.w2 + self.b2)
+        h1 = self._activate(x @ self.w1 + self.b1)
+        h2 = self._activate(h1 @ self.w2 + self.b2)
         return h2 @ self.w3 + self.b3
 
     def masked_probs(self, obs: np.ndarray, action_mask: np.ndarray) -> np.ndarray:
@@ -159,6 +169,7 @@ class PolicyAgent:
         deterministic: bool = True,
         seed: int = 0,
         data: Any = None,
+        allow_flee: bool = False,
     ) -> None:
         self.model_path = Path(model_path)
         self.policy = NumpyMLPPolicy.load(self.model_path)
@@ -166,6 +177,7 @@ class PolicyAgent:
         self.deterministic = deterministic
         self.rng = random.Random(seed)
         self._data = data
+        self.allow_flee = bool(allow_flee)
 
     def _get_data(self, ctx):
         if self._data is not None:
@@ -182,7 +194,9 @@ class PolicyAgent:
         from roco_arena.agents.base import AgentDecision
         data = self._get_data(ctx)
         vec = encode_observation(obs, data)
-        mask, mapping = action_mask_and_map(obs.legal_actions)
+        legal_actions = [a for a in (obs.legal_actions or [])
+                         if self.allow_flee or a.kind != "flee"]
+        mask, mapping = action_mask_and_map(legal_actions)
         if not mask.any():
             # 极端兜底：直接取第一个 legal action（不应发生）
             action = obs.legal_actions[0] if obs.legal_actions else None
@@ -200,3 +214,39 @@ class PolicyAgent:
         confidence = float(probs[idx]) if idx < len(probs) else 0.0
         return AgentDecision(action=action, confidence=confidence,
                              rationale=f"roco_rl_policy idx={idx}")
+
+
+def export_maskable_ppo_to_numpy(model, path: str | Path,
+                                 extra: dict[str, Any] | None = None) -> NumpyMLPPolicy:
+    """Extract the policy network from a SB3 MaskablePPO model into .npz.
+
+    Supports the default ``MlpPolicy`` with two hidden layers (128, 64) and
+    Tanh/ReLU activations. The exported policy is comparable in inference with
+    ``NumpyMLPPolicy`` and does not require torch/SB3.
+    """
+    import numpy as _np
+    policy_net = model.policy.mlp_extractor.policy_net
+    layers = [m for m in policy_net if hasattr(m, "weight")]
+    if len(layers) != 2:
+        raise ValueError(f"expected 2 policy hidden layers, got {len(layers)}")
+    action_net = model.policy.action_net
+    try:
+        import torch
+        act = "tanh" if any(isinstance(m, torch.nn.Tanh) for m in policy_net) else "relu"
+    except Exception:
+        act = "tanh"
+    w1 = layers[0].weight.detach().cpu().numpy().T.astype(_np.float32)
+    b1 = layers[0].bias.detach().cpu().numpy().astype(_np.float32)
+    w2 = layers[1].weight.detach().cpu().numpy().T.astype(_np.float32)
+    b2 = layers[1].bias.detach().cpu().numpy().astype(_np.float32)
+    w3 = action_net.weight.detach().cpu().numpy().T.astype(_np.float32)
+    b3 = action_net.bias.detach().cpu().numpy().astype(_np.float32)
+    pol = NumpyMLPPolicy(
+        w1=w1, b1=b1, w2=w2, b2=b2, w3=w3, b3=b3,
+        metadata={"schema_version": 1, "mode": "ranked-5001",
+                  "source": "maskable_ppo", "activation": act,
+                  **({"extra": extra} if extra else {})},
+        activation=act,
+    )
+    pol.save(path, extra=extra or {})
+    return pol

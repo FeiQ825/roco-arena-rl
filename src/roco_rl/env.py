@@ -45,6 +45,9 @@ class RocoArenaEnv(gym.Env):
         reward_mode: str = "shaped",
         max_decisions: int = 120,
         pvp_config_id: str = "config0_official",
+        allow_flee: bool = False,
+        opponent_policy: str | Path | None = None,
+        fixed_team_a: dict[str, Any] | None = None,
         render_mode: str | None = None,
     ) -> None:
         super().__init__()
@@ -62,6 +65,10 @@ class RocoArenaEnv(gym.Env):
         self.reward_mode = reward_mode
         self.max_decisions = int(max_decisions)
         self.pvp_config_id = pvp_config_id
+        self.allow_flee = bool(allow_flee)
+        self.opponent_policy_path = (Path(opponent_policy).expanduser().resolve()
+                                     if opponent_policy else None)
+        self.fixed_team_a = fixed_team_a if isinstance(fixed_team_a, dict) else None
         self.render_mode = render_mode
 
         db = ensure_db(self.db_path)
@@ -104,6 +111,10 @@ class RocoArenaEnv(gym.Env):
     def current_action_mask(self) -> np.ndarray:
         return self._last_mask.copy()
 
+    def action_masks(self) -> np.ndarray:
+        """MaskablePPO/ActionMasker 约定的动作 mask 接口。"""
+        return self._last_mask.copy()
+
     def raw_observation(self):
         """当前 BattleObservation（供 RuleAgent 专家/调试使用）。"""
         return self._last_battle_obs
@@ -135,6 +146,15 @@ class RocoArenaEnv(gym.Env):
         return hp / mx if mx > 0 else 0.0
 
     def _make_opponent(self, seed: int):
+        if self.opponent_policy_path is not None or self.opponent_name in ("policy", "model"):
+            if self.opponent_policy_path is None:
+                raise RuntimeError("opponent_policy path is required for policy opponent")
+            from .policy import PolicyAgent
+            return PolicyAgent(
+                self.opponent_policy_path, side_id="opponent",
+                deterministic=True, seed=seed, data=self.data,
+                allow_flee=self.allow_flee,
+            )
         if self.opponent_name == "random":
             from roco_arena.agents.random_agent import RandomAgent
             return RandomAgent("opponent", seed=seed)
@@ -148,6 +168,9 @@ class RocoArenaEnv(gym.Env):
         legal = self._engine.legal_actions("player")
         battle_obs = observation_from_state(self._engine.state, "player", legal)
         mask, mapping = action_mask_and_map(legal)
+        if not self.allow_flee and mask[19]:
+            mask[19] = False
+            mapping.pop(19, None)
         vec = encode_observation(battle_obs, self.data)
         self._last_obs = vec
         self._last_mask = mask
@@ -167,18 +190,23 @@ class RocoArenaEnv(gym.Env):
     # ------------------------------------------------------------------
     def reset(self, *, seed: int | None = None, options: dict[str, Any] | None = None):
         super().reset(seed=seed)
-        self._ensure_pool()
         self._episode += 1
         ep_seed = int(seed) if seed is not None else self.base_seed + self._episode
         self._episode_seed = ep_seed
-        rng = random.Random(ep_seed)
-
-        idx_a = rng.randrange(len(self._team_pool))
-        idx_b = rng.randrange(len(self._team_pool))
-        if len(self._team_pool) > 1 and idx_b == idx_a:
-            idx_b = (idx_b + 1) % len(self._team_pool)
-        team_a = self._team_pool[idx_a]
-        team_b = self._team_pool[idx_b]
+        opts = options or {}
+        team_a = opts.get("team_a") if isinstance(opts.get("team_a"), dict) else None
+        team_b = opts.get("team_b") if isinstance(opts.get("team_b"), dict) else None
+        if team_a is None and self.fixed_team_a is not None:
+            team_a = self.fixed_team_a
+        if team_a is None or team_b is None:
+            self._ensure_pool()
+            rng = random.Random(ep_seed)
+            idx_a = rng.randrange(len(self._team_pool))
+            idx_b = rng.randrange(len(self._team_pool))
+            if len(self._team_pool) > 1 and idx_b == idx_a:
+                idx_b = (idx_b + 1) % len(self._team_pool)
+            team_a = team_a or self._team_pool[idx_a]
+            team_b = team_b or self._team_pool[idx_b]
 
         from roco_arena.engine import BattleState, SideState, FieldState
         from roco_arena.engine.turn import BattleEngine
@@ -220,14 +248,16 @@ class RocoArenaEnv(gym.Env):
         before_opp = self._hp_ratio(state.sides["opponent"])
 
         from roco_arena.agents.base import AgentContext
-        from roco_arena.agents.bridge import observation_from_state
+        from roco_arena.agents.bridge import observation_from_state, to_engine_action
         legal_o = self._engine.legal_actions("opponent")
         obs_o = observation_from_state(state, "opponent", legal_o)
         ctx = AgentContext(seed=self._episode_seed,
                            tools={"engine": self._engine, "data": self.data})
         try:
             dec_o = self._opponent.decide(obs_o, ctx)
-            opp_action = dec_o.action if dec_o.action in legal_o else legal_o[0]
+            # obs_o.legal_actions 是 AgentAction（桥接层），legal_o 是引擎 Action；
+            # 必须经 to_engine_action 按字段转换成引擎动作，不能直接 in 比较。
+            opp_action = to_engine_action(dec_o, legal_o)
         except Exception:
             opp_action = legal_o[0]
 

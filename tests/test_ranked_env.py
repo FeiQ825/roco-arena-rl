@@ -88,3 +88,45 @@ def test_policy_agent_loads_model_and_returns_legal_action(db_path):
                 break
     finally:
         env.close()
+
+
+def test_env_opponent_uses_real_engine_actions(db_path):
+    """回归：对手侧必须经 to_engine_action 执行真实动作，不能退化成永远 gather。"""
+    env = RocoArenaEnv(
+        opponent="rule", seed=17, team_pool_size=2,
+        db_path=db_path, reward_mode="sparse", max_decisions=8,
+    )
+    try:
+        _, info = env.reset(seed=17)
+        for _ in range(6):
+            mask = info["action_mask"]
+            valid = np.flatnonzero(mask)
+            if not len(valid):
+                break
+            _, _, terminated, truncated, info = env.step(int(valid[0]))
+            if terminated or truncated:
+                break
+        events = env.engine.state.events
+        assert any(e.get("side") == "opponent"
+                   and e.get("kind") in ("move_used", "switch_out", "switch_in")
+                   for e in events), "opponent actions were not applied"
+    finally:
+        env.close()
+
+
+def test_fixed_team_file_is_used_by_env(db_path):
+    import json
+    team_path = Path(__file__).resolve().parents[1] / "models" / "team_best.json"
+    if not team_path.exists():
+        return
+    doc = json.loads(team_path.read_text(encoding="utf-8"))
+    team = doc["best"]["team"]
+    env = RocoArenaEnv(
+        opponent="random", seed=3, team_pool_size=2,
+        db_path=db_path, reward_mode="sparse", fixed_team_a=team,
+    )
+    try:
+        env.reset(seed=3)
+        assert env.engine.state.sides["player"].team[0].name == team["members"][0].get("name")
+    finally:
+        env.close()

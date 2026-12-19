@@ -1,0 +1,41 @@
+{
+  "model": "models/roco_policy_best.npz",
+  "mode": "ranked-5001",
+  "source": "MaskablePPO (ppo_v2 checkpoint) exported to NumPy MLP",
+  "obs_dim": 182,
+  "action_dim": 28,
+  "hidden": [
+    128,
+    64
+  ],
+  "activation": "tanh",
+  "training": {
+    "bc_baseline": "models/roco_policy_v1.npz",
+    "ppo_steps": "about 150k (50k + 100k resume), opponent=rule",
+    "team_selection": "models/team_best.json selected by simulation against 8 opponent teams"
+  },
+  "evaluation": {
+    "seed": 2026,
+    "episodes": 100,
+    "with_team_best": {
+      "vs_random": {
+        "wins": 100,
+        "games": 100,
+        "win_rate": 1.0
+      },
+      "vs_rule": {
+        "wins": 91,
+        "games": 100,
+        "win_rate": 0.91
+      }
+    },
+    "random_team_pool": {
+      "vs_rule": {
+        "wins": 77,
+        "games": 100,
+        "win_rate": 0.77
+      }
+    }
+  },
+  "note": "simulator-only evaluation; not a real-ladder/human result. E3/E4 rules in roco-arena need capture calibration before live use."
+}

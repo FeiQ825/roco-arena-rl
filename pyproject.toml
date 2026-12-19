@@ -25,6 +25,7 @@ train = [
 roco-rl-train-bc = "roco_rl.train_bc:main"
 roco-rl-evaluate = "roco_rl.evaluate:main"
 roco-rl-train-ppo = "roco_rl.train_ppo:main"
+roco-rl-team-select = "roco_rl.team:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/roco_rl"]

@@ -16,7 +16,9 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Evaluate ranked-PVP policy")
     ap.add_argument("--model", required=True)
     ap.add_argument("--episodes", type=int, default=30)
-    ap.add_argument("--opponent", choices=["random", "rule"], default="random")
+    ap.add_argument("--opponent", choices=["random", "rule", "policy"], default="random")
+    ap.add_argument("--opponent-policy", default=None)
+    ap.add_argument("--team-file", default=None)
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--team-pool-size", type=int, default=32)
     ap.add_argument("--db-path", default=None)
@@ -24,18 +26,31 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     from .env import RocoArenaEnv
-    policy = NumpyMLPPolicy.load(Path(args.model))
+    model_path = Path(args.model)
+    is_sb3 = model_path.suffix == ".zip"
+    policy = None
+    sb3_model = None
+    if is_sb3:
+        from sb3_contrib import MaskablePPO
+        sb3_model = MaskablePPO.load(str(model_path), device="cpu")
+    else:
+        policy = NumpyMLPPolicy.load(model_path)
     env = RocoArenaEnv(
         opponent=args.opponent, seed=args.seed,
         team_pool_size=args.team_pool_size, db_path=args.db_path,
-        reward_mode="sparse",
+        reward_mode="sparse", opponent_policy=args.opponent_policy,
     )
+    fixed_team = None
+    if args.team_file:
+        team_doc = json.loads(Path(args.team_file).read_text(encoding="utf-8"))
+        fixed_team = (team_doc.get("best") or {}).get("team") or team_doc.get("team")
     wins = {"player": 0, "opponent": 0, "none": 0}
     turns: list[int] = []
     try:
         import random
         for i in range(int(args.episodes)):
-            env.reset(seed=args.seed * 100003 + i)
+            env.reset(seed=args.seed * 100003 + i,
+                      options={"team_a": fixed_team} if fixed_team else None)
             ep_rng = random.Random(args.seed * 100003 + i)
             while True:
                 raw = env.raw_observation()
@@ -45,6 +60,11 @@ def main(argv: list[str] | None = None) -> int:
                 mask = env.current_action_mask
                 if not mask.any():
                     idx = 0
+                elif is_sb3:
+                    idx, _ = sb3_model.predict(
+                        vec, action_masks=mask,
+                        deterministic=not args.stochastic)
+                    idx = int(idx)
                 else:
                     idx = policy.act(vec, mask, deterministic=not args.stochastic,
                                      rng=ep_rng)
@@ -60,8 +80,10 @@ def main(argv: list[str] | None = None) -> int:
     win_rate = wins.get("player", 0) / total if total else 0.0
     print(json.dumps({
         "model": args.model,
+        "model_type": "maskable_ppo" if is_sb3 else "numpy_mlp",
         "mode": "ranked-5001",
         "opponent": args.opponent,
+        "team_file": args.team_file,
         "episodes": total,
         "wins": wins,
         "win_rate": round(win_rate, 4),

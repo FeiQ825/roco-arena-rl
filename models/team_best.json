@@ -1,0 +1,410 @@
+{
+  "schema_version": 1,
+  "mode": "ranked-5001",
+  "selection": {
+    "candidates": 24,
+    "opponents": 8,
+    "episodes": 1,
+    "seed": 2026,
+    "player": "rule",
+    "opponent_agent": "rule"
+  },
+  "best": {
+    "index": 23,
+    "team": {
+      "name": "candidate-23",
+      "members": [
+        {
+          "species_id": "NO.246",
+          "form_id": "NO.246:default",
+          "name": "裘洛",
+          "level": 60,
+          "growth_level": 0,
+          "star": 5,
+          "talent_rank": "相当好",
+          "nature": "聪明",
+          "bloodline_id": "6",
+          "ability_id": "200187",
+          "talent": {
+            "hp": 7,
+            "attack": 27,
+            "defense": 29,
+            "special_attack": 45,
+            "special_defense": 13,
+            "speed": 33
+          },
+          "effort": {},
+          "moves": [
+            "mv0014",
+            "mv0280",
+            "mv0305",
+            "mv0299"
+          ],
+          "weight_kg": 12.383,
+          "height_m": 0.832
+        },
+        {
+          "species_id": "sp-0088",
+          "form_id": "sp-0088:default",
+          "name": "卡卡虫",
+          "level": 60,
+          "growth_level": 0,
+          "star": 5,
+          "talent_rank": "了不起",
+          "nature": "温顺",
+          "bloodline_id": "17",
+          "ability_id": "200081",
+          "talent": {
+            "hp": 45,
+            "attack": 49,
+            "defense": 27,
+            "special_attack": 36,
+            "special_defense": 45,
+            "speed": 46
+          },
+          "effort": {},
+          "moves": [
+            "mv0022",
+            "mv0060",
+            "mv0012",
+            "mv0102"
+          ]
+        },
+        {
+          "species_id": "sp-0074",
+          "form_id": "sp-0074:default",
+          "name": "晶石蜗",
+          "level": 60,
+          "growth_level": 0,
+          "star": 5,
+          "talent_rank": "了不起",
+          "nature": "开朗",
+          "bloodline_id": "5",
+          "ability_id": "200074",
+          "talent": {
+            "hp": 3,
+            "attack": 39,
+            "defense": 8,
+            "special_attack": 40,
+            "special_defense": 39,
+            "speed": 16
+          },
+          "effort": {},
+          "moves": [
+            "mv0185",
+            "mv0186",
+            "mv0028",
+            "mv0215"
+          ]
+        },
+        {
+          "species_id": "NO.280",
+          "form_id": "NO.280:default",
+          "name": "墨鱿士",
+          "level": 60,
+          "growth_level": 0,
+          "star": 5,
+          "talent_rank": "还不错",
+          "nature": "坦率",
+          "bloodline_id": "17",
+          "ability_id": "200267",
+          "talent": {
+            "hp": 43,
+            "attack": 1,
+            "defense": 1,
+            "special_attack": 48,
+            "special_defense": 15,
+            "speed": 12
+          },
+          "effort": {},
+          "moves": [
+            "mv0466",
+            "mv0443",
+            "mv0421",
+            "mv0464"
+          ],
+          "weight_kg": 3.433,
+          "height_m": 0.436
+        },
+        {
+          "species_id": "sp-0108",
+          "form_id": "sp-0108:default",
+          "name": "梦悠悠",
+          "level": 60,
+          "growth_level": 0,
+          "star": 5,
+          "talent_rank": "相当好",
+          "nature": "慎重",
+          "bloodline_id": "9",
+          "ability_id": "200161",
+          "talent": {
+            "hp": 49,
+            "attack": 35,
+            "defense": 24,
+            "special_attack": 29,
+            "special_defense": 22,
+            "speed": 44
+          },
+          "effort": {},
+          "moves": [
+            "mv0186",
+            "mv0176",
+            "mv0042",
+            "mv0076"
+          ]
+        },
+        {
+          "species_id": "sp-0335",
+          "form_id": "sp-0335:default",
+          "name": "圣代甜甜",
+          "level": 60,
+          "growth_level": 0,
+          "star": 5,
+          "talent_rank": "一般般",
+          "nature": "焦虑",
+          "bloodline_id": "12",
+          "ability_id": "200122",
+          "talent": {
+            "hp": 39,
+            "attack": 12,
+            "defense": 35,
+            "special_attack": 20,
+            "special_defense": 27,
+            "speed": 44
+          },
+          "effort": {},
+          "moves": [
+            "mv0079",
+            "mv0252",
+            "mv0466",
+            "mv0361"
+          ]
+        }
+      ]
+    },
+    "score": {
+      "wins": 8,
+      "games": 8,
+      "win_rate": 1.0,
+      "avg_turns": 16.12
+    }
+  },
+  "ranking": [
+    {
+      "index": 23,
+      "score": {
+        "wins": 8,
+        "games": 8,
+        "win_rate": 1.0,
+        "avg_turns": 16.12
+      }
+    },
+    {
+      "index": 5,
+      "score": {
+        "wins": 8,
+        "games": 8,
+        "win_rate": 1.0,
+        "avg_turns": 16.88
+      }
+    },
+    {
+      "index": 20,
+      "score": {
+        "wins": 8,
+        "games": 8,
+        "win_rate": 1.0,
+        "avg_turns": 17.88
+      }
+    },
+    {
+      "index": 7,
+      "score": {
+        "wins": 7,
+        "games": 8,
+        "win_rate": 0.875,
+        "avg_turns": 9.62
+      }
+    },
+    {
+      "index": 14,
+      "score": {
+        "wins": 7,
+        "games": 8,
+        "win_rate": 0.875,
+        "avg_turns": 13.38
+      }
+    },
+    {
+      "index": 2,
+      "score": {
+        "wins": 7,
+        "games": 8,
+        "win_rate": 0.875,
+        "avg_turns": 16.25
+      }
+    },
+    {
+      "index": 21,
+      "score": {
+        "wins": 7,
+        "games": 8,
+        "win_rate": 0.875,
+        "avg_turns": 17.75
+      }
+    },
+    {
+      "index": 4,
+      "score": {
+        "wins": 7,
+        "games": 8,
+        "win_rate": 0.875,
+        "avg_turns": 19.12
+      }
+    },
+    {
+      "index": 10,
+      "score": {
+        "wins": 6,
+        "games": 8,
+        "win_rate": 0.75,
+        "avg_turns": 11.5
+      }
+    },
+    {
+      "index": 9,
+      "score": {
+        "wins": 6,
+        "games": 8,
+        "win_rate": 0.75,
+        "avg_turns": 13.5
+      }
+    },
+    {
+      "index": 17,
+      "score": {
+        "wins": 5,
+        "games": 8,
+        "win_rate": 0.625,
+        "avg_turns": 13.38
+      }
+    },
+    {
+      "index": 11,
+      "score": {
+        "wins": 5,
+        "games": 8,
+        "win_rate": 0.625,
+        "avg_turns": 24.25
+      }
+    },
+    {
+      "index": 3,
+      "score": {
+        "wins": 5,
+        "games": 8,
+        "win_rate": 0.625,
+        "avg_turns": 24.5
+      }
+    },
+    {
+      "index": 15,
+      "score": {
+        "wins": 4,
+        "games": 8,
+        "win_rate": 0.5,
+        "avg_turns": 13.12
+      }
+    },
+    {
+      "index": 13,
+      "score": {
+        "wins": 4,
+        "games": 8,
+        "win_rate": 0.5,
+        "avg_turns": 15.38
+      }
+    },
+    {
+      "index": 19,
+      "score": {
+        "wins": 4,
+        "games": 8,
+        "win_rate": 0.5,
+        "avg_turns": 22.62
+      }
+    },
+    {
+      "index": 16,
+      "score": {
+        "wins": 4,
+        "games": 8,
+        "win_rate": 0.5,
+        "avg_turns": 24.5
+      }
+    },
+    {
+      "index": 18,
+      "score": {
+        "wins": 4,
+        "games": 8,
+        "win_rate": 0.5,
+        "avg_turns": 24.5
+      }
+    },
+    {
+      "index": 12,
+      "score": {
+        "wins": 4,
+        "games": 8,
+        "win_rate": 0.5,
+        "avg_turns": 24.75
+      }
+    },
+    {
+      "index": 6,
+      "score": {
+        "wins": 4,
+        "games": 8,
+        "win_rate": 0.5,
+        "avg_turns": 25.38
+      }
+    },
+    {
+      "index": 22,
+      "score": {
+        "wins": 4,
+        "games": 8,
+        "win_rate": 0.5,
+        "avg_turns": 33.88
+      }
+    },
+    {
+      "index": 0,
+      "score": {
+        "wins": 3,
+        "games": 8,
+        "win_rate": 0.375,
+        "avg_turns": 8.0
+      }
+    },
+    {
+      "index": 8,
+      "score": {
+        "wins": 1,
+        "games": 8,
+        "win_rate": 0.125,
+        "avg_turns": 16.38
+      }
+    },
+    {
+      "index": 1,
+      "score": {
+        "wins": 1,
+        "games": 8,
+        "win_rate": 0.125,
+        "avg_turns": 34.75
+      }
+    }
+  ]
+}
