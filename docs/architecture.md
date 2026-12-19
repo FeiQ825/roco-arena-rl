@@ -160,3 +160,14 @@ RuleAgent 19/20、RandomAgent 20/20，10 局对历史 policy 10/10（小样本�
 - 训练集准确率约 96.6%，验证集约 82.9%
 - 100 局模拟器评测：对 RandomAgent 99/100，对 RuleAgent 99/100（配 `team_best`）
 - 这是队伍专精策略；随机队伍池的通用策略仍是 `models/roco_policy_best.npz`
+
+
+## 11. 可复现评测报告
+
+`python -m roco_rl.benchmark` 输出 `models/evaluation_report.json`：
+
+- 固定 `seed=2026`，每对手 100 局
+- 当前 `roco_policy_team_best.npz + team_best.json`：
+  - RandomAgent 99/100
+  - RuleAgent 99/100
+- 报告绑定模型、队伍、episode 数、seed 与 search_mode，便于 GitHub 追溯

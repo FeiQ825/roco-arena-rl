@@ -106,7 +106,14 @@ python -m roco_rl.evaluate \
   --team-file models/team_best.json \
   --opponent rule --episodes 20 --search --search-mode minimax
 
-# 8. 可选：启动 HTTP 推理服务，供外部适配器/客户端调用
+# 8. 可复现基准报告
+python -m roco_rl.benchmark \
+  --model models/roco_policy_team_best.npz \
+  --team-file models/team_best.json \
+  --opponents random,rule --episodes 100 \
+  --out models/evaluation_report.json
+
+# 9. 可选：启动 HTTP 推理服务，供外部适配器/客户端调用
 uv pip install -e ".[serve]"
 python -m roco_rl.serve --model models/roco_policy_best.npz --port 8766
 # GET /health, POST /predict {state, legal_actions} -> action_index/action
@@ -164,7 +171,8 @@ src/roco_rl/
   train_bc.py   行为克隆训练 + 导出 .npz
   evaluate.py   对 Random / Rule / Policy 基线评估（支持固定队伍）
   team.py       排位队伍模拟选择
-  train_expert.py 搜索教师专家迭代蒸馏
+  train_expert.py 搜索教师专家迭代蒸馏（较慢）
+  benchmark.py  可复现评测报告（models/evaluation_report.json）
   search.py     1 步确定性 lookahead + SearchAgent（BattleAgent 兼容）
   serve.py      可选 HTTP 推理服务（/health, /predict）
   train_ppo.py  可选 MaskablePPO 训练入口（支持续训/导出 .npz）
