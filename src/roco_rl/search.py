@@ -46,26 +46,26 @@ def _score_state(state: Any) -> float:
     )
 
 
-def _visible_opponent_action(engine, data) -> Any:
-    """Predict opponent action using only its active visible state.
+def _opponent_candidates(engine, data, *, minimax: bool = False) -> list[Any]:
+    """Visible-only opponent action candidates.
 
-    Deliberately does NOT instantiate RuleAgent against full engine state,
-    because RuleAgent's own bench is hidden from the player's perspective.
+    Greedy mode returns the best active damaging/utility action; minimax mode
+    returns all active move candidates so the player can take worst-case score.
+    Never reads opponent bench or instantiates RuleAgent on full state.
     """
     legal = engine.legal_actions("opponent")
     if not legal:
-        return None
+        return []
     moves = [a for a in legal if getattr(a, "kind", "") == "move"]
     if not moves:
         for a in legal:
             if getattr(a, "kind", "") in ("gather", "switch", "wait"):
-                return a
-        return legal[0]
+                return [a]
+        return [legal[0]]
     active = engine.state.sides["opponent"].active
     my_active = engine.state.sides["player"].active
     enemy_elems = list(getattr(my_active, "elements", []) or [])
-    best = moves[0]
-    best_score = (-1, -1.0)
+    scored: list[tuple[tuple[int, float], Any]] = []
     for a in moves:
         slot_index = getattr(a, "move_slot", 0) or 0
         slot = next((s for s in active.move_slots if s.slot_index == slot_index), None)
@@ -76,15 +76,16 @@ def _visible_opponent_action(engine, data) -> Any:
         except Exception:
             mult = 1.0
         power = float((slot.move.power_params or [0])[0] or 0)
-        score = (int(mult > 1.0), power * mult)
-        if score > best_score:
-            best_score = score
-            best = a
-    return best
+        scored.append(((int(mult > 1.0), power * mult), a))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    if minimax:
+        # cap branching: top 4 visible opponent moves
+        return [a for _, a in scored[:4]] or [moves[0]]
+    return [scored[0][1]] if scored else [moves[0]]
 
 
-def search_action(env, policy=None, *, seed: int = 0) -> int:
-    """Choose a fixed action index by one-ply hidden-information-safe lookahead."""
+def search_action(env, policy=None, *, seed: int = 0, mode: str = "greedy") -> int:
+    """Choose a fixed action index by hidden-information-safe lookahead."""
     from roco_arena.engine.turn import BattleEngine
 
     mask = env.current_action_mask
@@ -101,23 +102,29 @@ def search_action(env, policy=None, *, seed: int = 0) -> int:
         z = z - np.max(z)
         prior = np.exp(z) * mask
         prior = prior / max(1e-12, float(prior.sum()))
-
+    minimax = str(mode).lower() == "minimax"
     best_idx = valid[0]
     best_score = -1e18
     for idx in valid:
         player_action = actions[idx]
-        s2 = base_state.clone()
-        e2 = BattleEngine(s2, env.data, seed=base_state.seed,
-                          pvp_config=env.pvp_config)
-        opp_action = _visible_opponent_action(e2, env.data)
-        if opp_action is None:
-            score = _score_state(s2)
+        # 先生成对手可见候选（从 base_state 计算，避免每候选重复构造）
+        probe = BattleEngine(base_state.clone(), env.data, seed=base_state.seed,
+                             pvp_config=env.pvp_config)
+        opp_candidates = _opponent_candidates(probe, env.data, minimax=minimax)
+        if not opp_candidates:
+            scores = [_score_state(base_state)]
         else:
-            try:
-                e2.step(player_action, opp_action)
-                score = _score_state(s2)
-            except Exception:
-                score = _score_state(base_state)
+            scores = []
+            for opp_action in opp_candidates:
+                s2 = base_state.clone()
+                e2 = BattleEngine(s2, env.data, seed=base_state.seed,
+                                  pvp_config=env.pvp_config)
+                try:
+                    e2.step(player_action, opp_action)
+                    scores.append(_score_state(s2))
+                except Exception:
+                    scores.append(_score_state(base_state))
+        score = min(scores) if minimax else max(scores)
         if prior is not None:
             score += 0.05 * float(np.log(max(float(prior[idx]), 1e-12)))
         if score > best_score:
@@ -152,13 +159,15 @@ class SearchAgent:
     """
 
     def __init__(self, model_path, side_id: str = "player", *,
-                 seed: int = 0, data=None, allow_flee: bool = False):
+                 seed: int = 0, data=None, allow_flee: bool = False,
+                 search_mode: str = "greedy"):
         from .policy import NumpyMLPPolicy, PolicyAgent
         self.model_path = model_path
         self.side_id = side_id
         self.seed = int(seed)
         self.data = data
         self.allow_flee = bool(allow_flee)
+        self.search_mode = str(search_mode or "greedy")
         self.policy = NumpyMLPPolicy.load(model_path)
         self._fallback = PolicyAgent(
             model_path, side_id=side_id, deterministic=True,
@@ -182,7 +191,8 @@ class SearchAgent:
             return self._fallback.decide(obs, ctx)
         view = _SearchEnvView(engine, data, obs, mask, mapping)
         try:
-            idx = search_action(view, self.policy, seed=self.seed)
+            idx = search_action(view, self.policy, seed=self.seed,
+                                mode=self.search_mode)
         except Exception:
             return self._fallback.decide(obs, ctx)
         action = next((a for a in obs.legal_actions if action_index(a) == idx), None)

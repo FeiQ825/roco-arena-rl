@@ -207,3 +207,21 @@ def test_search_agent_returns_legal_battle_action(db_path):
         assert dec.action in raw.legal_actions
     finally:
         env.close()
+
+
+def test_search_action_minimax_returns_masked_action(db_path):
+    from roco_rl.policy import NumpyMLPPolicy
+    from roco_rl.search import search_action
+    model_path = Path(__file__).resolve().parents[1] / "models" / "roco_policy_best.npz"
+    policy = NumpyMLPPolicy.load(model_path)
+    env = RocoArenaEnv(
+        opponent="rule", seed=37, team_pool_size=2,
+        db_path=db_path, reward_mode="sparse", max_decisions=3,
+    )
+    try:
+        env.reset(seed=37)
+        mask = env.current_action_mask
+        idx = search_action(env, policy, seed=37, mode="minimax")
+        assert 0 <= idx < ACTION_DIM and bool(mask[idx])
+    finally:
+        env.close()

@@ -90,6 +90,12 @@ python -m roco_rl.evaluate \
   --team-file models/team_best.json \
   --opponent rule --episodes 100 --search
 
+# 7. 可选：minimax 模式（对对手当前可见招式取最坏情况，较慢）
+python -m roco_rl.evaluate \
+  --model models/roco_policy_best.npz \
+  --team-file models/team_best.json \
+  --opponent rule --episodes 20 --search --search-mode minimax
+
 # PPO 续训示例
 python -m roco_rl.train_ppo --resume checkpoints/ppo_v1.zip \
   --steps 100000 --opponent policy \

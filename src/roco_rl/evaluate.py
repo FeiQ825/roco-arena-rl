@@ -24,7 +24,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--db-path", default=None)
     ap.add_argument("--stochastic", action="store_true")
     ap.add_argument("--search", action="store_true",
-                    help="one-ply lookahead for NumPy policy")
+                    help="lookahead for NumPy policy")
+    ap.add_argument("--search-mode", choices=["greedy", "minimax"], default="greedy")
     args = ap.parse_args(argv)
 
     from .env import RocoArenaEnv
@@ -69,7 +70,8 @@ def main(argv: list[str] | None = None) -> int:
                     idx = int(idx)
                 elif args.search:
                     from .search import search_action
-                    idx = search_action(env, policy, seed=args.seed * 100003 + i)
+                    idx = search_action(env, policy, seed=args.seed * 100003 + i,
+                                        mode=args.search_mode)
                 else:
                     idx = policy.act(vec, mask, deterministic=not args.stochastic,
                                      rng=ep_rng)

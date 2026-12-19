@@ -126,8 +126,10 @@ obs vector (182 维) + action_mask (28 维)
 它不读取对手后排 HP/能量/技能：评分只使用当前可见的对手 active、available_hp、
 alive_count，对手动作预测使用当前可见的对手 active 技能（greedy type/power），不把
 对手后排暗牌送入 RuleAgent。是 E3 工程搜索，用于后期接近 AlphaZero 的推理增强。
-当前 50 局评测：`team_best + best model + visible-only search` 对 RuleAgent 48/50、
-对 RandomAgent 50/50（模拟器内部结果；真实对手仍需 belief 模型）。
+当前 50 局评测：`team_best + best model + visible-only greedy search` 对 RuleAgent 48/50、
+对 RandomAgent 50/50；`minimax` 模式对对手前 4 个可见招式取最坏情况，20 局对
+RuleAgent 19/20、RandomAgent 20/20，10 局对历史 policy 10/10（小样本，模拟器内部结果）。
+真实对手仍需 belief 模型。
 
 
 ## 8. SearchAgent 部署包装
